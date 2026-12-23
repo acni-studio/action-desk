@@ -941,7 +941,39 @@ function renderSubFilters() {
   row.querySelectorAll('.sub-chip').forEach(b => b.addEventListener('click', () => { state.subFilter = b.getAttribute('data-sub'); state.visibleCount = 25; renderAll(); }));
 }
 
+function getLandingLeadName(lead) {
+  const rawContact = (lead.contact_name || '').trim();
+  const rawCompany = (lead.company || '').trim();
+  if (rawContact && !/^(n\/a|none|unknown|-|team|owner)$/i.test(rawContact)) {
+    if (rawCompany && rawContact.toLowerCase() === (rawCompany + ' team').toLowerCase()) {
+      return rawCompany;
+    }
+    return rawContact;
+  }
+  return rawCompany || 'there';
+}
+
+function buildLandingPageMessage(lead) {
+  const name = getLandingLeadName(lead);
+  return [
+    `Hi ${name} 👋`,
+    '',
+    '🏡 Turn Your Property Listings into More Enquiries!',
+    '',
+    'We create premium, mobile-friendly Real Estate Landing Pages that showcase your projects beautifully and help interested buyers connect with you directly on Mobile.',
+    '',
+    '✨ Festive Special — Limited-Time Project Packages',
+    '',
+    '🔗 View Our Property Demo: https://thaiyur-plots.netlify.app/',
+    '',
+    "Reply 'Yes', If interested",
+    '',
+    'ACNi Landmark Realty | Digital Property Marketing'
+  ].join('\n');
+}
+
 function getMessageForLead(lead) {
+  if (lead && lead.pipeline === 'landing') return buildLandingPageMessage(lead);
   const lang = state.langPref[lead.id] || lead.language || 'en';
   if (lang === 'ta' && lead.outreach_message_ta) return lead.outreach_message_ta;
   return lead.outreach_message || `👋 Hi ${lead.company}!\n\n📸 Portfolio on Instagram: @acni_realty\n📲 Reply "YES" to proceed.`;
