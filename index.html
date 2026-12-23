@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon-192.png" />
+  <title>ACNi Action Desk — Private Cloud Outreach PWA</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root { color-scheme: dark; }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0B1120;
+      color: #F1F5F9;
+      margin: 0;
+      padding-bottom: 84px;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-btn { min-height: 44px; touch-action: manipulation; }
+    .glass-bar { background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .modal-backdrop { background: rgba(2, 6, 23, 0.86); backdrop-filter: blur(6px); }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30">
+
+  <!-- STRICT AUTHENTICATION GATE (SHOWN UNTIL OWNER SIGNS IN — ZERO LEADS EXPOSED BEFORE LOGIN) -->
+  <section id="authGate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">
+          AC
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold text-white tracking-tight">ACNi Action Desk</h1>
+          <p class="text-xs text-emerald-300 font-semibold">Private Cloud-Synced Mobile Outreach PWA</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300 leading-relaxed">
+        <strong class="text-white">Zero Public Data:</strong> This public frontend contains no embedded leads or contact data. Sign in with your private ACNi Supabase account to access your RLS-protected database.
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Supabase Project URL</label>
+          <input id="gateSbUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Supabase Public Anon Key</label>
+          <input id="gateSbKey" type="password" placeholder="eyJhbGciOi..." class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="pt-1 border-t border-slate-800">
+          <label class="block text-slate-400 font-semibold mb-1">ACNi Owner Email</label>
+          <input id="gateEmail" type="email" autocomplete="username" placeholder="owner@acni..." class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Password</label>
+          <input id="gatePass" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div id="gateError" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-rose-200 font-semibold"></div>
+        <button id="gateSignInBtn" type="button" class="tap-btn w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20">
+          Sign In Securely
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-800">
+        <span>Mobile WhatsApp Outreach Only</span>
+        <button id="gateInstallBtn" type="button" class="hidden text-emerald-400 font-bold hover:underline">Install App</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED APPLICATION SHELL (HIDDEN UNTIL AUTHENTICATED) -->
+  <div id="appShell" class="hidden">
+    <header class="sticky top-0 z-30 glass-bar border-b border-slate-800 px-3 py-2.5">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shrink-0">AC</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm sm:text-base font-extrabold text-white truncate">ACNi Action Desk</h1>
+              <span id="dailyCapBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-800 text-emerald-300 border border-slate-700 shrink-0">0/30 Today</span>
+            </div>
+            <button id="syncStatusBtn" type="button" class="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span id="syncLabel" class="truncate">Cloud Synced • Private RLS</span>
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="conflictAlertBtn" type="button" class="hidden tap-btn px-2.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-200 text-xs font-extrabold animate-pulse">
+            ⚠ Conflicts (<span id="conflictCount">0</span>)
+          </button>
+          <button id="addLeadBtn" type="button" class="tap-btn px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">+ Lead</button>
+          <button id="openSettingsBtn" type="button" aria-label="Settings" class="tap-btn w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-200 text-base">⚙</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-3 pt-3 space-y-3">
+      <div id="contextBanner" class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex items-start justify-between gap-2.5 text-xs">
+        <div class="space-y-0.5">
+          <div id="bannerTitle" class="font-bold text-emerald-300">Mobile WhatsApp Outreach Ready (Anti-Ban Safe)</div>
+          <div id="bannerSub" class="text-slate-400 leading-relaxed">
+            Tap WhatsApp on mobile → review &amp; send manually → return &amp; tap <strong class="text-slate-200">Mark Contacted</strong>. Nothing auto-sends.
+          </div>
+        </div>
+        <button id="syncNowQuickBtn" type="button" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-bold text-[11px]">Sync Now</button>
+      </div>
+
+      <section aria-label="Pipeline Dashboard">
+        <div class="flex items-center justify-between mb-1.5 px-0.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pipeline Dashboard (Tap to Filter)</span>
+          <button id="resetFiltersBtn" type="button" class="text-[11px] font-semibold text-emerald-400 hover:underline">Reset Filters</button>
+        </div>
+        <div id="kpiGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+      </section>
+
+      <section class="space-y-2">
+        <div class="flex gap-2">
+          <input id="searchInput" type="search" placeholder="Search company, city, phone, source..."
+            class="flex-1 h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <select id="sortSelect" aria-label="Sort leads"
+            class="h-11 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="priority">Action First</option>
+            <option value="followup">Follow-Up Due</option>
+            <option value="newest">Newest Date</option>
+            <option value="name">A–Z Name</option>
+          </select>
+        </div>
+        <div id="subFilterRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </section>
+
+      <div class="flex items-center justify-between text-xs text-slate-400 px-0.5">
+        <span id="listSummary">Showing 0 leads</span>
+        <span id="userEmailChip" class="text-[11px] text-slate-500 truncate max-w-[180px]"></span>
+      </div>
+
+      <section id="leadList" class="space-y-3"></section>
+
+      <div id="loadMoreWrap" class="hidden pt-1 pb-4 text-center">
+        <button id="loadMoreBtn" type="button" class="tap-btn w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-bold text-slate-200">Load More Leads</button>
+      </div>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-slate-800 px-2 py-1.5">
+      <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+        <button type="button" data-pipe="all" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
+          <span class="text-base leading-none">📊</span><span class="mt-0.5">All (<span id="navCntAll">0</span>)</span>
+        </button>
+        <button type="button" data-pipe="landing" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
+          <span class="text-base leading-none">🌐</span><span class="mt-0.5">Websites (<span id="navCntLanding">0</span>)</span>
+        </button>
+        <button type="button" data-pipe="resale" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
+          <span class="text-base leading-none">🏢</span><span class="mt-0.5">3BHK (<span id="navCntResale">0</span>)</span>
+        </button>
+        <button type="button" data-pipe="kit" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
+          <span class="text-base leading-none">🎨</span><span class="mt-0.5">₹599 Kit (<span id="navCntKit">0</span>)</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] rounded-2xl bg-slate-900 border border-emerald-500/50 px-4 py-3 shadow-2xl text-xs sm:text-sm text-white flex items-center justify-between gap-3">
+    <span id="toastMsg" class="leading-snug"></span>
+    <button id="toastActionBtn" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs"></button>
+  </div>
+
+  <!-- MODAL: EDIT / ADD LEAD -->
+  <div id="leadModal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-slate-700 p-4 sm:p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h2 id="leadModalTitle" class="text-base font-extrabold text-white">Lead Details</h2>
+        <button id="closeLeadModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <form id="leadForm" class="space-y-3 text-xs">
+        <input type="hidden" id="fId" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Pipeline</label>
+            <select id="fPipeline" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="landing">A. Landing Page / Property Website</option>
+              <option value="resale">B. Urbanrise 3BHK Resale</option>
+              <option value="kit">C. ₹599 4-in-1 Branding Kit</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Lead Status</label>
+            <select id="fStatus" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Not Contacted">Not Contacted</option>
+              <option value="Contacted">Contacted</option>
+              <option value="Replied">Replied</option>
+              <option value="Interested">Interested</option>
+              <option value="Quotation Sent">Quotation Sent</option>
+              <option value="Follow-Up Due">Follow-Up Due</option>
+              <option value="Won / Paid">Won / Paid</option>
+              <option value="Lost">Lost</option>
+              <option value="Verification Hold">Verification Hold</option>
+              <option value="Invalid">Invalid</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Business / Client Name *</label>
+            <input id="fCompany" required type="text" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Contact Name</label>
+            <input id="fContact" type="text" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Buyer / Client Type</label>
+            <select id="fBuyerType" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
+              <option value="Developer / Promoter">Developer / Promoter</option>
+              <option value="Real Estate Agent">Real Estate Agent</option>
+              <option value="Landowner">Landowner</option>
+              <option value="International Client">International Client</option>
+              <option value="Direct Buyer">Direct Buyer (Resale)</option>
+              <option value="Broker / Channel Partner">Broker / Channel Partner</option>
+              <option value="Investor">Investor</option>
+              <option value="Local Business">Local Business (Kit)</option>
+              <option value="Clinic / Healthcare">Clinic / Healthcare</option>
+              <option value="International Tamil Business">International Tamil Business</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Country</label>
+            <input id="fCountry" type="text" placeholder="India / UAE / USA / UK / SG" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Phone / WhatsApp (E.164 with country code)</label>
+            <input id="fPhone" type="tel" placeholder="+91 9876543210 / +971 501234567" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+            <div id="phoneCheckHint" class="text-[11px] mt-1 text-slate-400"></div>
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">City / Location</label>
+            <input id="fCity" type="text" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Email / LinkedIn</label>
+            <input id="fEmail" type="text" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Budget &amp; Currency</label>
+            <input id="fBudget" type="text" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Next Follow-Up Date</label>
+            <input id="fFollowup" type="date" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 font-semibold mb-1">Verification Date</label>
+            <input id="fVerDate" type="date" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Source URL</label>
+          <input id="fSourceUrl" type="url" class="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Original Requirement</label>
+          <textarea id="fRequirement" rows="2" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"></textarea>
+        </div>
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2">
+          <div class="font-bold text-slate-300">Separate Verification Checks (Never Auto-Assumed)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-300">
+            <label class="flex items-center gap-2"><input id="vSource" type="checkbox" class="w-4 h-4 accent-emerald-500" /> Source verified</label>
+            <label class="flex items-center gap-2"><input id="vPhone" type="checkbox" class="w-4 h-4 accent-emerald-500" /> Phone format valid</label>
+            <label class="flex items-center gap-2"><input id="vWa" type="checkbox" class="w-4 h-4 accent-emerald-500" /> WhatsApp account confirmed</label>
+            <label class="flex items-center gap-2"><input id="vBiz" type="checkbox" class="w-4 h-4 accent-emerald-500" /> Business identity confirmed</label>
+            <label class="flex items-center gap-2 sm:col-span-2"><input id="vOpen" type="checkbox" class="w-4 h-4 accent-emerald-500" /> Requirement still open</label>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Personalized Outreach Message (English)</label>
+          <textarea id="fMsgEn" rows="4" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Personalized Outreach Message (Tamil — optional)</label>
+          <textarea id="fMsgTa" rows="3" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-400 font-semibold mb-1">Internal Notes (No flat number or owner PII)</label>
+          <textarea id="fNotes" rows="2" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white"></textarea>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="tap-btn flex-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">Save Lead</button>
+          <button id="cancelLeadModalBtn" type="button" class="tap-btn px-4 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: FOLLOW-UP QUICK SCHEDULER -->
+  <div id="followupModal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Schedule Follow-Up</h3>
+        <button id="closeFollowupModalBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="followupLeadName" class="text-xs text-emerald-300 font-semibold"></div>
+      <input id="followupDateInput" type="date" class="w-full h-11 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-days="1" class="quick-fu tap-btn rounded-xl bg-slate-800 text-xs font-bold text-slate-200">+1 Day</button>
+        <button type="button" data-days="2" class="quick-fu tap-btn rounded-xl bg-slate-800 text-xs font-bold text-slate-200">+2 Days</button>
+        <button type="button" data-days="5" class="quick-fu tap-btn rounded-xl bg-slate-800 text-xs font-bold text-slate-200">+5 Days</button>
+      </div>
+      <button id="saveFollowupBtn" type="button" class="tap-btn w-full rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Save Follow-Up</button>
+    </div>
+  </div>
+
+  <!-- MODAL: MULTI-DEVICE CONFLICT RESOLUTION -->
+  <div id="conflictModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-rose-500/50 p-5 space-y-4 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h2 class="text-base font-extrabold text-rose-300">⚠ Multi-Device Sync Conflicts</h2>
+        <button id="closeConflictModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <p class="text-slate-300">Another device updated these lead(s) while this device was offline. Choose which version to keep for each record — nothing was silently overwritten.</p>
+      <div id="conflictList" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: BACKUP RESTORE DIFF PREVIEW & CONFIRMATION -->
+  <div id="restoreModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-sky-500/50 p-5 space-y-4 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h2 class="text-base font-extrabold text-sky-300">Backup Restore Preview</h2>
+        <button id="closeRestoreModalBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="restoreDiffSummary" class="rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-1.5 text-slate-200 leading-relaxed"></div>
+      <div id="restoreSampleChanges" class="max-h-36 overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-[11px] text-slate-400 space-y-1"></div>
+      <div class="space-y-2 pt-1">
+        <button id="confirmMergeRestoreBtn" type="button" class="tap-btn w-full rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 font-extrabold">
+          Safe Merge (Insert Missing Leads Only)
+        </button>
+        <button id="confirmFullRestoreBtn" type="button" class="tap-btn w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold">
+          Full Restore (Recover Existing Records &amp; Overwrite Statuses)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS, CLOUD SYNC, PRIVATE CSV IMPORT & BACKUP -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-slate-700 p-4 sm:p-5 space-y-4 shadow-2xl text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h2 class="text-base font-extrabold text-white">Cloud Sync, Import &amp; Backup</h2>
+        <button id="closeSettingsModalBtn" type="button" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="font-extrabold text-sm text-emerald-300">1. Authenticated Cloud Session</div>
+          <span id="cloudBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold text-[10px]">Connected</span>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl p-2.5">
+          <div>
+            <div class="text-slate-400 text-[10px]">Signed In Owner</div>
+            <div id="settingsUserEmail" class="text-white font-bold"></div>
+          </div>
+          <button id="signOutBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-bold">Sign Out &amp; Clear</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="pullCloudBtn" type="button" class="tap-btn rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold">Pull From Cloud</button>
+          <button id="flushQueueBtn" type="button" class="tap-btn rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-200 font-bold">Flush Sync Queue</button>
+        </div>
+        <div id="queueInfo" class="text-[11px] text-slate-400">Pending mutations: 0 • Conflicts: 0</div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
+        <div class="font-extrabold text-sm text-white">2. Secure Private CSV Import</div>
+        <p class="text-slate-400">Import <code>ACNi_PRIVATE_Leads_167_DO_NOT_PUBLISH.csv</code> or any new batch directly into your private Supabase table. Preserves original IDs, Contacted statuses, and flags invalid/conflicting numbers on Hold.</p>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" class="block w-full text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-slate-800 file:text-emerald-300 file:font-bold" />
+        <div id="importReport" class="hidden rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-[11px] text-slate-200"></div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-2.5">
+        <div class="font-extrabold text-sm text-white">3. Backup, Export &amp; Full Restore</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="exportCsvBtn" type="button" class="tap-btn rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold">Export Full CSV</button>
+          <button id="exportJsonBtn" type="button" class="tap-btn rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 font-bold">Download JSON Backup</button>
+        </div>
+        <label class="block pt-1">
+          <span class="block text-slate-400 mb-1">Restore JSON Backup (Shows Safe Diff Preview First):</span>
+          <input id="jsonRestoreInput" type="file" accept=".json,application/json" class="block w-full text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-slate-800 file:text-sky-300 file:font-bold" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEYS = {
+  CACHE_PREFIX: 'acni_desk_cache_',
+  QUEUE_PREFIX: 'acni_desk_queue_',
+  CONFLICTS_PREFIX: 'acni_desk_conflicts_',
+  SB_CFG: 'acni_desk_sb_cfg_v2',
+  DAILY: 'acni_desk_daily_v2'
+};
+
+let state = {
+  leads: [],
+  queue: [],       // Array of { mutationId, leadId, baseVersion, payload, createdAt }
+  conflicts: [],   // Array of { mutationId, leadId, local, remote }
+  isSyncing: false,
+  pipeline: 'all',
+  statusFilter: 'ALL',
+  subFilter: 'ALL',
+  search: '',
+  sort: 'priority',
+  visibleCount: 25,
+  langPref: {},
+  sbClient: null,
+  sbUser: null,
+  online: navigator.onLine,
+  deferredInstallPrompt: null,
+  activeFollowupId: null,
+  pendingRestore: null
+};
+
+const TODAY_ISO = new Date().toISOString().slice(0, 10);
+
+function safeGet(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+function safeSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+function safeDel(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+}
+
+// COUNTRY-AWARE INTERNATIONAL PHONE VALIDATOR (P1)
+function validateInternationalPhone(rawPhone, countryHint) {
+  const s = String(rawPhone || '').trim().replace(/^'/, '');
+  if (!s) return { valid: false, e164: '', reason: 'No phone number provided', isLandline: false };
+  const digits = s.replace(/\D/g, '');
+  const c = String(countryHint || '').toLowerCase();
+
+  // Strict known-country rules (never fall through to generic E.164 on landline/wrong length)
+  if (digits.startsWith('91') && (s.startsWith('+') || digits.length >= 11)) {
+    if (digits.length === 12 && /^[6-9]\d{9}$/.test(digits.slice(2))) return { valid: true, e164: digits, reason: 'Valid India mobile (+91)', isLandline: false };
+    return { valid: false, e164: '', reason: 'India landline or invalid mobile (+91 hold)', isLandline: true };
+  }
+  if (digits.length === 10 && (!c || c.includes('india'))) {
+    if (/^[6-9]\d{9}$/.test(digits)) return { valid: true, e164: '91' + digits, reason: 'Valid India mobile (+91)', isLandline: false };
+    return { valid: false, e164: '', reason: 'Invalid India mobile prefix (hold)', isLandline: true };
+  }
+  if (digits.startsWith('971')) {
+    if (digits.length === 12 && digits[3] === '5') return { valid: true, e164: digits, reason: 'Valid UAE mobile (+971)', isLandline: false };
+    return { valid: false, e164: '', reason: 'UAE landline or invalid mobile (+971 hold)', isLandline: true };
+  }
+  if (digits.startsWith('1') && s.startsWith('+')) {
+    if (digits.length === 11 && /^[2-9]\d{9}$/.test(digits.slice(1))) return { valid: true, e164: digits, reason: 'Valid US/CA (+1)', isLandline: false };
+    return { valid: false, e164: '', reason: 'Invalid US/CA number (+1 hold)', isLandline: false };
+  }
+  if (digits.startsWith('44') && s.startsWith('+')) {
+    if (digits.length === 12 && digits[2] === '7') return { valid: true, e164: digits, reason: 'Valid UK mobile (+44)', isLandline: false };
+    return { valid: false, e164: '', reason: 'UK landline or invalid mobile (+44 hold)', isLandline: true };
+  }
+  if (digits.startsWith('65') && s.startsWith('+')) {
+    if (digits.length === 10 && /^[89]\d{7}$/.test(digits.slice(2))) return { valid: true, e164: digits, reason: 'Valid Singapore mobile (+65)', isLandline: false };
+    return { valid: false, e164: '', reason: 'Singapore landline or invalid mobile (+65 hold)', isLandline: true };
+  }
+  if (digits.startsWith('61') && s.startsWith('+')) {
+    if (digits.length === 11 && digits[2] === '4') return { valid: true, e164: digits, reason: 'Valid Australia mobile (+61)', isLandline: false };
+    return { valid: false, e164: '', reason: 'Australia landline or invalid mobile (+61 hold)', isLandline: true };
+  }
+  if (digits.startsWith('55') && s.startsWith('+')) {
+    if (digits.length === 12 || digits.length === 13) return { valid: true, e164: digits, reason: 'Valid Brazil (+55)', isLandline: false };
+    return { valid: false, e164: '', reason: 'Invalid Brazil number (+55 hold)', isLandline: false };
+  }
+  // Generic E.164 with explicit leading +
+  if (s.startsWith('+') && digits.length >= 8 && digits.length <= 15) {
+    return { valid: true, e164: digits, reason: 'Valid E.164 international format', isLandline: false };
+  }
+  return { valid: false, e164: '', reason: 'Uncertain or invalid international phone (hold)', isLandline: false };
+}
+
+function normalizeName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function addDaysIso(days) { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function getDailySentCount() {
+  const rec = safeGet(STORAGE_KEYS.DAILY, { date: TODAY_ISO, count: 0 });
+  return rec.date === TODAY_ISO ? (rec.count || 0) : 0;
+}
+function bumpDailySentCount() {
+  safeSet(STORAGE_KEYS.DAILY, { date: TODAY_ISO, count: getDailySentCount() + 1 });
+}
+
+function userCacheKey() { return state.sbUser ? STORAGE_KEYS.CACHE_PREFIX + state.sbUser.id : null; }
+function userQueueKey() { return state.sbUser ? STORAGE_KEYS.QUEUE_PREFIX + state.sbUser.id : null; }
+function userConflictsKey() { return state.sbUser ? STORAGE_KEYS.CONFLICTS_PREFIX + state.sbUser.id : null; }
+
+function persistUserCache() {
+  if (!state.sbUser) return;
+  safeSet(userCacheKey(), state.leads);
+  safeSet(userQueueKey(), state.queue);
+  safeSet(userConflictsKey(), state.conflicts);
+}
+
+function showToast(msg, actionLabel, actionCb) {
+  const el = document.getElementById('toast');
+  const txt = document.getElementById('toastMsg');
+  const btn = document.getElementById('toastActionBtn');
+  txt.textContent = msg;
+  if (actionLabel && actionCb) {
+    btn.textContent = actionLabel;
+    btn.classList.remove('hidden');
+    btn.onclick = () => { actionCb(); el.classList.add('hidden'); };
+  } else {
+    btn.classList.add('hidden');
+    btn.onclick = null;
+  }
+  el.classList.remove('hidden');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add('hidden'), actionLabel ? 9000 : 4000);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('Message copied.')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast('Message copied.'); } catch (e) { showToast('Copy failed.'); }
+  document.body.removeChild(ta);
+}
+
+// ATOMIC SERVER-SIDE COMPARE-AND-SWAP (CAS) MUTATION QUEUE (ZERO UNCONDITIONAL UPSERTS)
+function enqueueMutation(lead, op = 'update') {
+  const expectedVersion = Number.isFinite(Number(lead.version)) ? Number(lead.version) : 1;
+  lead.updated_at = new Date().toISOString();
+  const mutation = {
+    mutationId: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    leadId: lead.id,
+    op: op === 'insert' ? 'insert' : 'update',
+    expectedVersion,
+    payload: { ...lead },
+    createdAt: new Date().toISOString(),
+    inFlight: false
+  };
+  // Coalesce only unstarted pending mutations for the same lead while preserving earliest op/expectedVersion
+  const existingIdx = state.queue.findIndex(q => q.leadId === lead.id && !q.inFlight);
+  if (existingIdx >= 0) {
+    const prevMut = state.queue[existingIdx];
+    mutation.op = prevMut.op === 'insert' ? 'insert' : mutation.op;
+    mutation.expectedVersion = prevMut.expectedVersion;
+    state.queue[existingIdx] = mutation;
+  } else {
+    state.queue.push(mutation);
+  }
+  persistUserCache();
+  updateSyncUi();
+  if (state.online && state.sbClient && state.sbUser) {
+    flushQueue();
+  }
+}
+
+async function flushQueue() {
+  if (state.isSyncing || !state.sbClient || !state.sbUser || !state.online || !state.queue.length) {
+    updateSyncUi();
+    return;
+  }
+  state.isSyncing = true;
+  updateSyncUi();
+
+  // Snapshot exact pending mutation IDs so concurrent edits added during await are NEVER dropped
+  const snapshot = state.queue.map(m => { m.inFlight = true; return { ...m }; });
+  const confirmedIds = new Set();
+
+  try {
+    for (const mut of snapshot) {
+      const cleanLead = { ...mut.payload };
+      delete cleanLead.inFlight;
+      delete cleanLead.user_id;
+
+      // Single atomic PostgreSQL CAS RPC call — enforces auth.uid() = user_id & exact version match
+      const { data: res, error: rpcErr } = await state.sbClient.rpc('acni_sync_lead_cas', {
+        p_op: mut.op,
+        p_expected_version: Number(mut.expectedVersion || 1),
+        p_lead: cleanLead
+      });
+      if (rpcErr) throw rpcErr;
+
+      if (res && (res.outcome === 'inserted' || res.outcome === 'updated')) {
+        const serverRow = res.row;
+        if (serverRow) {
+          const confirmedVer = Number(serverRow.version);
+          const newerPending = state.queue.filter(
+            q => q.leadId === mut.leadId && !q.inFlight && q.mutationId !== mut.mutationId
+          );
+          const idx = state.leads.findIndex(l => l.id === mut.leadId);
+          if (newerPending.length > 0) {
+            // Newer local edit exists: update confirmed server version ONLY — never clobber newer local fields
+            if (idx >= 0) {
+              state.leads[idx].version = confirmedVer;
+              if (serverRow.created_at) state.leads[idx].created_at = serverRow.created_at;
+            }
+            newerPending.forEach(q => {
+              q.op = 'update';
+              q.expectedVersion = confirmedVer;
+              q.payload = { ...q.payload, version: confirmedVer };
+            });
+          } else if (idx >= 0) {
+            state.leads[idx] = { ...state.leads[idx], ...serverRow, version: confirmedVer };
+          }
+        }
+        confirmedIds.add(mut.mutationId);
+      } else if (res && res.outcome === 'conflict') {
+        // Server CAS rejected stale version or duplicate ID — preserve local edit in persistent conflicts
+        const existingConf = state.conflicts.findIndex(c => c.leadId === mut.leadId);
+        const conflictObj = {
+          mutationId: mut.mutationId,
+          leadId: mut.leadId,
+          reason: res.reason || 'version_mismatch',
+          local: mut.payload,
+          remote: res.remote_row || null
+        };
+        if (existingConf >= 0) state.conflicts[existingConf] = conflictObj;
+        else state.conflicts.push(conflictObj);
+        confirmedIds.add(mut.mutationId);
+      } else {
+        throw new Error('Unexpected CAS RPC response');
+      }
+    }
+  } catch (err) {
+    // Network or server error: preserve all unconfirmed mutations in state.queue!
+    console.warn('CAS sync deferred — pending mutations preserved:', err.message);
+  } finally {
+    state.queue = state.queue
+      .filter(m => !confirmedIds.has(m.mutationId))
+      .map(m => ({ ...m, inFlight: false }));
+    state.isSyncing = false;
+    persistUserCache();
+    updateSyncUi();
+    if (state.conflicts.length) {
+      showToast(`⚠ ${state.conflicts.length} sync conflict(s) detected — zero data overwritten.`, 'Resolve', openConflictModal);
+    }
+    if (state.online && state.queue.length > 0 && confirmedIds.size > 0) {
+      setTimeout(flushQueue, 250);
+    }
+  }
+}
+
+async function pullFromCloud() {
+  if (!state.sbClient || !state.sbUser) return;
+  try {
+    const { data, error } = await state.sbClient.from('acni_leads').select('*').order('updated_at', { ascending: false });
+    if (error) throw error;
+    const queuedLeadIds = new Set(state.queue.map(q => q.leadId));
+    const map = new Map();
+    (data || []).forEach(r => map.set(r.id, r));
+    // Keep unsynced local mutations overlaid until flushQueue reconciles them
+    state.leads.forEach(l => { if (queuedLeadIds.has(l.id)) map.set(l.id, l); });
+    state.leads = Array.from(map.values());
+    persistUserCache();
+    renderAll();
+    showToast(`Cloud synced: ${state.leads.length} lead(s).`);
+  } catch (err) {
+    showToast('Cloud pull error: ' + err.message);
+  }
+}
+
+function openConflictModal() {
+  const list = document.getElementById('conflictList');
+  if (!state.conflicts.length) {
+    document.getElementById('conflictModal').classList.add('hidden');
+    return;
+  }
+  list.innerHTML = state.conflicts.map(c => `
+    <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2.5" data-cid="${esc(c.leadId)}">
+      <div class="font-extrabold text-white text-sm">${esc(c.local.company)} <span class="text-[10px] text-slate-400">(${esc(c.leadId)})</span></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="rounded-xl bg-slate-900 border border-sky-500/40 p-2.5 space-y-1">
+          <div class="font-bold text-sky-300">This Device (v${c.local.version || 1})</div>
+          <div>Status: <strong>${esc(c.local.status)}</strong></div>
+          <div>Phone: ${esc(c.local.phone || '-')}</div>
+          <div>Follow-up: ${esc(c.local.next_followup || '-')}</div>
+          <div class="text-slate-400 truncate">Notes: ${esc(c.local.notes || '-')}</div>
+        </div>
+        <div class="rounded-xl bg-slate-900 border border-emerald-500/40 p-2.5 space-y-1">
+          <div class="font-bold text-emerald-300">Cloud Version ${c.remote ? '(v' + (c.remote.version || 1) + ')' : '(Not Found / Unavailable)'}</div>
+          <div>Status: <strong>${esc(c.remote ? c.remote.status : c.reason)}</strong></div>
+          <div>Phone: ${esc(c.remote ? (c.remote.phone || '-') : '-')}</div>
+          <div>Follow-up: ${esc(c.remote ? (c.remote.next_followup || '-') : '-')}</div>
+          <div class="text-slate-400 truncate">Notes: ${esc(c.remote ? (c.remote.notes || '-') : '-')}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-res="local" class="res-conflict tap-btn rounded-xl bg-sky-500 text-slate-950 font-extrabold">Keep This Device</button>
+        <button type="button" data-res="remote" class="res-conflict tap-btn rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Keep Cloud Version</button>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.res-conflict').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const wrap = btn.closest('[data-cid]');
+      const cid = wrap.getAttribute('data-cid');
+      const choice = btn.getAttribute('data-res');
+      const idx = state.conflicts.findIndex(x => x.leadId === cid);
+      if (idx < 0) return;
+      const conf = state.conflicts[idx];
+      state.conflicts.splice(idx, 1);
+
+      const leadIdx = state.leads.findIndex(l => l.id === cid);
+      if (choice === 'remote') {
+        if (leadIdx >= 0) state.leads[leadIdx] = { ...conf.remote };
+        else state.leads.unshift({ ...conf.remote });
+        persistUserCache();
+        showToast(`Kept cloud version for ${conf.remote.company}.`);
+      } else {
+        const merged = { ...conf.local, version: Number(conf.remote.version || 1) };
+        if (leadIdx >= 0) state.leads[leadIdx] = merged;
+        else state.leads.unshift(merged);
+        enqueueMutation(merged, conf.remote ? 'update' : 'insert');
+        showToast(`Kept this device's version for ${merged.company} & queued sync.`);
+      }
+      renderAll();
+      openConflictModal();
+    });
+  });
+
+  document.getElementById('conflictModal').classList.remove('hidden');
+}
+
+function updateSyncUi() {
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  const qInfo = document.getElementById('queueInfo');
+  const quickBtn = document.getElementById('syncNowQuickBtn');
+  const confBtn = document.getElementById('conflictAlertBtn');
+  const confCnt = document.getElementById('conflictCount');
+
+  if (confBtn) {
+    confCnt.textContent = state.conflicts.length;
+    if (state.conflicts.length > 0) confBtn.classList.remove('hidden');
+    else confBtn.classList.add('hidden');
+  }
+  if (qInfo) qInfo.textContent = `Pending mutations: ${state.queue.length} • Conflicts: ${state.conflicts.length}`;
+  if (!dot || !label) return;
+
+  if (!state.online) {
+    dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+    label.textContent = `Offline • ${state.queue.length} queued safely`;
+    quickBtn.classList.add('hidden');
+  } else if (state.isSyncing) {
+    dot.className = 'w-2 h-2 rounded-full bg-sky-400 inline-block animate-pulse';
+    label.textContent = `Syncing ${state.queue.length} change(s)...`;
+    quickBtn.classList.add('hidden');
+  } else if (state.queue.length > 0) {
+    dot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+    label.textContent = `${state.queue.length} pending sync`;
+    quickBtn.classList.remove('hidden');
+  } else {
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+    label.textContent = 'Cloud Synced • Private RLS';
+    quickBtn.classList.add('hidden');
+  }
+}
+
+function showAuthenticatedUi(user) {
+  state.sbUser = user;
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  document.getElementById('userEmailChip').textContent = user.email || '';
+  document.getElementById('settingsUserEmail').textContent = user.email || '';
+
+  // Load user-scoped offline cache immediately while pulling fresh cloud state
+  state.leads = safeGet(userCacheKey(), []);
+  state.queue = safeGet(userQueueKey(), []);
+  state.conflicts = safeGet(userConflictsKey(), []);
+  renderAll();
+  if (state.online) {
+    flushQueue().then(() => pullFromCloud());
+  }
+}
+
+function showAuthGateAndWipeMemory() {
+  state.sbUser = null;
+  state.leads = [];
+  state.queue = [];
+  state.conflicts = [];
+  document.getElementById('leadList').innerHTML = '';
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('settingsModal').classList.add('hidden');
+  document.getElementById('authGate').classList.remove('hidden');
+}
+
+function isFollowUpDue(l) {
+  return !!(l.next_followup && !['Won / Paid', 'Lost', 'Invalid'].includes(l.status) && l.next_followup <= TODAY_ISO);
+}
+function isVerifiedLead(l) {
+  if (l.status === 'Verification Hold' || l.status === 'Invalid') return false;
+  return !!(l.source_verified && (l.business_confirmed || l.wa_confirmed));
+}
+function getPipelineLeads() {
+  return state.pipeline === 'all' ? state.leads : state.leads.filter(l => l.pipeline === state.pipeline);
+}
+function getFilteredLeads() {
+  const base = getPipelineLeads();
+  const q = state.search.trim().toLowerCase();
+  let list = base.filter(l => {
+    if (state.statusFilter === 'VERIFIED' && !isVerifiedLead(l)) return false;
+    else if (state.statusFilter === 'FOLLOWUP_DUE' && !isFollowUpDue(l)) return false;
+    else if (!['ALL', 'VERIFIED', 'FOLLOWUP_DUE'].includes(state.statusFilter) && l.status !== state.statusFilter) return false;
+
+    if (state.subFilter !== 'ALL') {
+      if (state.pipeline === 'resale') {
+        if (state.subFilter === 'DIRECT' && l.buyer_type !== 'Direct Buyer') return false;
+        if (state.subFilter === 'BROKER' && l.buyer_type === 'Direct Buyer') return false;
+      } else if (state.pipeline === 'landing') {
+        if (state.subFilter === 'INTL' && l.country === 'India') return false;
+        if (state.subFilter === 'INDIA' && l.country !== 'India') return false;
+        if (state.subFilter === 'WA_READY' && (!l.phone_valid || l.status === 'Verification Hold')) return false;
+      } else if (state.pipeline === 'kit') {
+        if (state.subFilter === 'CLINIC' && !/clinic|dental|physio|health/i.test(l.buyer_type + ' ' + l.requirement)) return false;
+        if (state.subFilter === 'FOOD' && !/cake|bak|cafe|café|restaur|tea|coffee/i.test(l.company + ' ' + l.requirement)) return false;
+      }
+    }
+    if (q) {
+      const hay = `${l.company} ${l.contact_name} ${l.city} ${l.country} ${l.phone} ${l.email} ${l.requirement} ${l.source_file} ${l.notes}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const prio = { 'Verification Hold': 0, 'Replied': 1, 'Interested': 2, 'Quotation Sent': 3, 'Follow-Up Due': 4, 'Not Contacted': 5, 'Contacted': 6, 'Won / Paid': 7, 'Lost': 8, 'Invalid': 9 };
+  list.sort((a, b) => {
+    if (state.sort === 'name') return a.company.localeCompare(b.company);
+    if (state.sort === 'newest') return (b.verification_date || '').localeCompare(a.verification_date || '');
+    if (state.sort === 'followup') return (a.next_followup || '9999-99-99').localeCompare(b.next_followup || '9999-99-99');
+    return (prio[a.status] ?? 99) - (prio[b.status] ?? 99);
+  });
+  return list;
+}
+
+function statusPillClass(st) {
+  const m = {
+    'Not Contacted': 'bg-slate-800 text-slate-200 border-slate-700',
+    'Contacted': 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+    'Replied': 'bg-violet-500/15 text-violet-300 border-violet-500/40',
+    'Interested': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+    'Quotation Sent': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+    'Follow-Up Due': 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+    'Won / Paid': 'bg-emerald-500 text-slate-950 border-emerald-400',
+    'Lost': 'bg-slate-800/80 text-slate-400 border-slate-700',
+    'Verification Hold': 'bg-rose-500/20 text-rose-300 border-rose-500/50',
+    'Invalid': 'bg-rose-950/60 text-rose-400 border-rose-800'
+  };
+  return m[st] || 'bg-slate-800 text-slate-300 border-slate-700';
+}
+function pipeLabel(p) { return p === 'landing' ? '🌐 Website' : (p === 'resale' ? '🏢 URO 3BHK' : '🎨 ₹599 Kit'); }
+
+function renderDashboard() {
+  const base = getPipelineLeads();
+  const counts = {
+    ALL: base.length,
+    VERIFIED: base.filter(isVerifiedLead).length,
+    'Not Contacted': base.filter(l => l.status === 'Not Contacted').length,
+    'Contacted': base.filter(l => l.status === 'Contacted').length,
+    'Replied': base.filter(l => l.status === 'Replied').length,
+    'Interested': base.filter(l => l.status === 'Interested').length,
+    'Quotation Sent': base.filter(l => l.status === 'Quotation Sent').length,
+    FOLLOWUP_DUE: base.filter(isFollowUpDue).length,
+    'Won / Paid': base.filter(l => l.status === 'Won / Paid').length,
+    'Lost': base.filter(l => l.status === 'Lost').length,
+    'Verification Hold': base.filter(l => l.status === 'Verification Hold').length
+  };
+  const items = [
+    ['ALL', 'Total Leads', 'text-white'], ['VERIFIED', 'Verified', 'text-teal-300'],
+    ['Not Contacted', 'Not Contacted', 'text-slate-200'], ['Contacted', 'Contacted', 'text-sky-300'],
+    ['Replied', 'Replied', 'text-violet-300'], ['Interested', 'Interested', 'text-emerald-300'],
+    ['Quotation Sent', 'Quotation Sent', 'text-cyan-300'], ['FOLLOWUP_DUE', 'Follow-Up Due', 'text-amber-300'],
+    ['Won / Paid', 'Won / Paid', 'text-emerald-400'], ['Lost', 'Lost', 'text-slate-400'],
+    ['Verification Hold', 'Verif. Hold', 'text-rose-400']
+  ];
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = items.map(([key, label, color]) => {
+    const act = state.statusFilter === key;
+    return `<button type="button" data-kpi="${key}" class="kpi-btn text-left rounded-2xl p-2.5 border transition ${act ? 'bg-emerald-500/15 border-emerald-400 ring-1 ring-emerald-400/50' : 'bg-slate-900 border-slate-800 hover:border-slate-700'}">
+      <div class="text-lg font-extrabold leading-tight ${color}">${counts[key]}</div>
+      <div class="text-[10px] font-semibold text-slate-400 truncate mt-0.5">${label}</div>
+    </button>`;
+  }).join('');
+  grid.querySelectorAll('.kpi-btn').forEach(btn => btn.addEventListener('click', () => {
+    const k = btn.getAttribute('data-kpi');
+    state.statusFilter = state.statusFilter === k ? 'ALL' : k;
+    state.visibleCount = 25;
+    renderAll();
+  }));
+
+  document.getElementById('navCntAll').textContent = state.leads.length;
+  document.getElementById('navCntLanding').textContent = state.leads.filter(l => l.pipeline === 'landing').length;
+  document.getElementById('navCntResale').textContent = state.leads.filter(l => l.pipeline === 'resale').length;
+  document.getElementById('navCntKit').textContent = state.leads.filter(l => l.pipeline === 'kit').length;
+  document.querySelectorAll('.pipe-nav').forEach(btn => {
+    const isAct = btn.getAttribute('data-pipe') === state.pipeline;
+    btn.className = `pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold transition ${isAct ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`;
+  });
+
+  const sentToday = getDailySentCount();
+  const capEl = document.getElementById('dailyCapBadge');
+  capEl.textContent = `${sentToday}/30 Today`;
+  capEl.className = `text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${sentToday >= 30 ? 'bg-rose-500/20 text-rose-300 border-rose-500/50' : 'bg-slate-800 text-emerald-300 border-slate-700'}`;
+}
+
+function renderSubFilters() {
+  const row = document.getElementById('subFilterRow');
+  const map = {
+    resale: [['ALL', 'All Resale'], ['DIRECT', 'Direct Buyers Only'], ['BROKER', 'Brokers / Partners']],
+    landing: [['ALL', 'All Regions'], ['INTL', 'International / Global'], ['INDIA', 'India'], ['WA_READY', 'WhatsApp Ready']],
+    kit: [['ALL', 'All Categories'], ['CLINIC', 'Dental / Physio'], ['FOOD', 'Bakery / Café / Food']]
+  };
+  const chips = map[state.pipeline] || [];
+  row.innerHTML = chips.map(([k, lbl]) => `<button type="button" data-sub="${k}" class="sub-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${state.subFilter === k ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">${lbl}</button>`).join('');
+  row.querySelectorAll('.sub-chip').forEach(b => b.addEventListener('click', () => { state.subFilter = b.getAttribute('data-sub'); state.visibleCount = 25; renderAll(); }));
+}
+
+function getMessageForLead(lead) {
+  const lang = state.langPref[lead.id] || lead.language || 'en';
+  if (lang === 'ta' && lead.outreach_message_ta) return lead.outreach_message_ta;
+  return lead.outreach_message || `👋 Hi ${lead.company}!\n\n📸 Portfolio on Instagram: @acni_realty\n📲 Reply "YES" to proceed.`;
+}
+
+function buildWaUrl(lead) {
+  const check = validateInternationalPhone(lead.phone || lead.normalized_phone, lead.country);
+  if (!check.valid || !check.e164) return null;
+  return `https://wa.me/${check.e164}?text=${encodeURIComponent(getMessageForLead(lead))}`;
+}
+
+function renderLeads() {
+  const filtered = getFilteredLeads();
+  const slice = filtered.slice(0, state.visibleCount);
+  const container = document.getElementById('leadList');
+  document.getElementById('listSummary').textContent = `Showing ${slice.length} of ${filtered.length} leads`;
+
+  const loadMoreWrap = document.getElementById('loadMoreWrap');
+  if (filtered.length > slice.length) {
+    loadMoreWrap.classList.remove('hidden');
+    document.getElementById('loadMoreBtn').textContent = `Load More (${filtered.length - slice.length} remaining)`;
+  } else loadMoreWrap.classList.add('hidden');
+
+  if (!slice.length) {
+    container.innerHTML = `<div class="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center space-y-2.5">
+      <div class="text-2xl">🔐</div>
+      <div class="text-sm font-bold text-slate-200">${state.leads.length === 0 ? 'Your private database is empty' : 'No leads match these filters'}</div>
+      <div class="text-xs text-slate-400">${state.leads.length === 0 ? 'Tap ⚙ Settings → Secure Private CSV Import to upload ACNi_PRIVATE_Leads_167_DO_NOT_PUBLISH.csv.' : 'Tap Reset Filters or add a new lead.'}</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = slice.map(lead => {
+    const isHold = lead.status === 'Verification Hold';
+    const isAlreadySent = lead.status === 'Contacted';
+    const fuDue = isFollowUpDue(lead);
+    const phCheck = validateInternationalPhone(lead.phone || lead.normalized_phone, lead.country);
+    const canWa = phCheck.valid && !isHold;
+    const hasTamil = !!(lead.outreach_message_ta && lead.outreach_message_ta.trim());
+    const curLang = state.langPref[lead.id] || lead.language || 'en';
+    const msgPreview = getMessageForLead(lead);
+
+    return `<article class="rounded-2xl bg-slate-900 border ${isHold ? 'border-rose-500/60' : 'border-slate-800'} p-3.5 space-y-3 shadow-sm" data-id="${esc(lead.id)}">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">${pipeLabel(lead.pipeline)}</span>
+            ${lead.buyer_type ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${lead.buyer_type === 'Direct Buyer' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${esc(lead.buyer_type)}</span>` : ''}
+            ${fuDue ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40">⏰ Follow-Up Due</span>` : ''}
+          </div>
+          <h3 class="text-sm sm:text-base font-extrabold text-white leading-snug break-words">${esc(lead.company)}</h3>
+          <div class="text-xs text-slate-400 mt-0.5">📍 ${esc(lead.city || 'Unspecified')}${lead.country ? `, ${esc(lead.country)}` : ''}${lead.budget ? ` • 💰 <span class="text-slate-200 font-semibold">${esc(lead.budget)}</span>` : ''}</div>
+        </div>
+        <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${statusPillClass(lead.status)}">${esc(lead.status)}</span>
+      </div>
+
+      ${isHold ? `<div class="rounded-xl bg-rose-500/10 border border-rose-500/40 px-3 py-2 text-[11px] text-rose-200 leading-relaxed"><strong>⚠ Verification Hold:</strong> ${esc(lead.notes || phCheck.reason)}</div>` : ''}
+
+      <div class="text-xs text-slate-300 leading-relaxed bg-slate-950/70 border border-slate-800/80 rounded-xl p-2.5 space-y-1.5">
+        <div>${esc(lead.requirement)}</div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+          <span>📞 <strong class="${phCheck.valid ? 'text-slate-200' : 'text-amber-300'}">${esc(lead.phone || 'No phone')}</strong></span>
+          ${lead.email ? `<span>✉ ${esc(lead.email)}</span>` : ''}
+          <span>🗓 Verified: ${esc(lead.verification_date || '-')}</span>
+          ${lead.next_followup ? `<span>🔔 Follow-up: <strong class="text-amber-300">${esc(lead.next_followup)}</strong></span>` : ''}
+          ${lead.sent_at ? `<span>✅ Sent: ${esc(lead.sent_at)}</span>` : ''}
+        </div>
+        ${lead.source_url ? `<div class="text-[11px] truncate"><a href="${esc(lead.source_url)}" target="_blank" rel="noopener" class="text-sky-400 hover:underline">🔗 Source: ${esc(lead.source_file || lead.source_url)}</a></div>` : ''}
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
+        <span class="px-2 py-0.5 rounded-md border ${lead.source_verified ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-950 text-slate-500 border-slate-800'}">${lead.source_verified ? '✓' : '○'} Source</span>
+        <span class="px-2 py-0.5 rounded-md border ${phCheck.valid ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/10 text-rose-300 border-rose-500/30'}">${phCheck.valid ? '✓' : '⚠'} ${phCheck.isLandline ? 'Landline' : 'Phone Format'}</span>
+        <span class="px-2 py-0.5 rounded-md border ${lead.wa_confirmed ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-950 text-slate-500 border-slate-800'}">${lead.wa_confirmed ? '✓' : '○'} WA Confirmed</span>
+        <span class="px-2 py-0.5 rounded-md border ${lead.business_confirmed ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-950 text-slate-500 border-slate-800'}">${lead.business_confirmed ? '✓' : '○'} Biz ID</span>
+        <span class="px-2 py-0.5 rounded-md border ${lead.req_open ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-slate-950 text-slate-500 border-slate-800'}">${lead.req_open ? '✓' : '○'} Req Open</span>
+      </div>
+
+      ${hasTamil ? `<div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+        <span class="text-[11px] text-slate-400 font-semibold">Language:</span>
+        <div class="flex gap-1">
+          <button type="button" data-action="lang" data-lang="en" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${curLang === 'en' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">English</button>
+          <button type="button" data-action="lang" data-lang="ta" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${curLang === 'ta' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}">தமிழ்</button>
+        </div>
+      </div>` : ''}
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" data-action="whatsapp" ${!canWa ? 'disabled' : ''}
+          class="tap-btn rounded-xl font-extrabold text-xs px-3 flex items-center justify-center gap-1.5 transition ${!canWa ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : (isAlreadySent ? 'bg-amber-500/20 border border-amber-500/50 text-amber-300' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md')}">
+          <span>💬</span><span>${isHold ? 'On Hold' : (!phCheck.valid ? 'Invalid/No WA' : (isAlreadySent ? 'Follow-Up WA' : 'WhatsApp'))}</span>
+        </button>
+        <button type="button" data-action="contacted" class="tap-btn rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-bold text-xs px-2.5">✓ Mark Contacted</button>
+        <button type="button" data-action="copy" class="tap-btn rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs px-2.5">📋 Copy Msg</button>
+        ${lead.email
+          ? `<a href="mailto:${esc(lead.email)}?subject=${encodeURIComponent('ACNi — ' + lead.company)}&body=${encodeURIComponent(msgPreview)}" class="tap-btn rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs px-2.5 flex items-center justify-center">✉ Email</a>`
+          : `<button type="button" data-action="edit" class="tap-btn rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs px-2.5">✎ Edit / Verify</button>`
+        }
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-800/80">
+        <button type="button" data-action="replied" class="px-2.5 py-1.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-bold">Replied</button>
+        <button type="button" data-action="followup" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">Follow-Up</button>
+        <button type="button" data-action="won" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Won / Paid</button>
+        <button type="button" data-action="invalid" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Invalid</button>
+        ${lead.email ? `<button type="button" data-action="edit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold ml-auto">✎ Edit</button>` : ''}
+      </div>
+    </article>`;
+  }).join('');
+}
+
+function handleCardAction(e) {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const card = btn.closest('article[data-id]');
+  if (!card) return;
+  const lead = state.leads.find(l => l.id === card.getAttribute('data-id'));
+  if (!lead) return;
+  const act = btn.getAttribute('data-action');
+
+  if (act === 'lang') { state.langPref[lead.id] = btn.getAttribute('data-lang'); renderLeads(); return; }
+  if (act === 'copy') { copyText(getMessageForLead(lead)); return; }
+  if (act === 'whatsapp') {
+    if (lead.status === 'Verification Hold') { showToast('Lead is on Verification Hold. Confirm valid phone first.'); return; }
+    if (lead.status === 'Contacted' && lead.next_followup && lead.next_followup > TODAY_ISO) {
+      showToast(`Already contacted ${lead.sent_at || ''}. Follow-up due ${lead.next_followup}.`, 'Open Anyway', () => openWa(lead));
+      return;
+    }
+    openWa(lead);
+    return;
+  }
+  if (act === 'contacted') { markContacted(lead); return; }
+  if (act === 'replied') { lead.status = 'Replied'; lead.wa_confirmed = true; enqueueMutation(lead); renderAll(); showToast(`${lead.company} marked Replied.`); return; }
+  if (act === 'won') { lead.status = 'Won / Paid'; enqueueMutation(lead); renderAll(); showToast(`🎉 ${lead.company} marked Won / Paid!`); return; }
+  if (act === 'invalid') { lead.status = 'Invalid'; lead.wa_confirmed = false; enqueueMutation(lead); renderAll(); showToast(`${lead.company} marked Invalid.`); return; }
+  if (act === 'followup') {
+    state.activeFollowupId = lead.id;
+    document.getElementById('followupLeadName').textContent = lead.company;
+    document.getElementById('followupDateInput').value = lead.next_followup || addDaysIso(2);
+    document.getElementById('followupModal').classList.remove('hidden');
+    return;
+  }
+  if (act === 'edit') openLeadModal(lead);
+}
+
+function openWa(lead) {
+  const url = buildWaUrl(lead);
+  if (!url) { showToast('Invalid or missing international phone number.'); return; }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showToast(`Opened WhatsApp for ${lead.company}. Tap Mark Contacted only after you hit Send.`, 'Mark Contacted', () => markContacted(lead));
+}
+
+function markContacted(lead) {
+  lead.status = 'Contacted';
+  lead.sent_at = TODAY_ISO;
+  if (!lead.next_followup || lead.next_followup <= TODAY_ISO) lead.next_followup = addDaysIso(2);
+  bumpDailySentCount();
+  enqueueMutation(lead);
+  renderAll();
+  showToast(`Saved: ${lead.company} Contacted. Follow-up: ${lead.next_followup}.`);
+}
+
+function updatePhoneHint() {
+  const ph = document.getElementById('fPhone').value;
+  const co = document.getElementById('fCountry').value;
+  const res = validateInternationalPhone(ph, co);
+  const el = document.getElementById('phoneCheckHint');
+  if (!ph.trim()) { el.textContent = ''; return; }
+  el.textContent = (res.valid ? '✓ ' : '⚠ ') + res.reason;
+  el.className = `text-[11px] mt-1 font-semibold ${res.valid ? 'text-emerald-400' : 'text-amber-300'}`;
+  document.getElementById('vPhone').checked = res.valid;
+}
+
+function openLeadModal(lead) {
+  const isNew = !lead;
+  document.getElementById('leadModalTitle').textContent = isNew ? 'Add New Lead' : `Edit — ${lead.company}`;
+  document.getElementById('fId').value = isNew ? '' : lead.id;
+  document.getElementById('fPipeline').value = isNew ? (state.pipeline === 'all' ? 'landing' : state.pipeline) : lead.pipeline;
+  document.getElementById('fStatus').value = isNew ? 'Not Contacted' : lead.status;
+  document.getElementById('fCompany').value = isNew ? '' : lead.company;
+  document.getElementById('fContact').value = isNew ? '' : (lead.contact_name || '');
+  document.getElementById('fBuyerType').value = isNew ? 'Developer / Promoter' : (lead.buyer_type || 'Developer / Promoter');
+  document.getElementById('fPhone').value = isNew ? '' : (lead.phone || '');
+  document.getElementById('fCountry').value = isNew ? 'India' : (lead.country || '');
+  document.getElementById('fCity').value = isNew ? '' : (lead.city || '');
+  document.getElementById('fEmail').value = isNew ? '' : (lead.email || '');
+  document.getElementById('fBudget').value = isNew ? '' : (lead.budget || '');
+  document.getElementById('fFollowup').value = isNew ? '' : (lead.next_followup || '');
+  document.getElementById('fVerDate').value = isNew ? TODAY_ISO : (lead.verification_date || TODAY_ISO);
+  document.getElementById('fSourceUrl').value = isNew ? '' : (lead.source_url || '');
+  document.getElementById('fRequirement').value = isNew ? '' : (lead.requirement || '');
+  document.getElementById('vSource').checked = isNew ? false : !!lead.source_verified;
+  document.getElementById('vPhone').checked = isNew ? false : !!lead.phone_valid;
+  document.getElementById('vWa').checked = isNew ? false : !!lead.wa_confirmed;
+  document.getElementById('vBiz').checked = isNew ? false : !!lead.business_confirmed;
+  document.getElementById('vOpen').checked = isNew ? false : !!lead.req_open;
+  document.getElementById('fMsgEn').value = isNew ? '' : (lead.outreach_message || '');
+  document.getElementById('fMsgTa').value = isNew ? '' : (lead.outreach_message_ta || '');
+  document.getElementById('fNotes').value = isNew ? '' : (lead.notes || '');
+  updatePhoneHint();
+  document.getElementById('leadModal').classList.remove('hidden');
+}
+
+function handleLeadFormSubmit(e) {
+  e.preventDefault();
+  const idVal = document.getElementById('fId').value;
+  const phoneVal = document.getElementById('fPhone').value.trim();
+  const countryVal = document.getElementById('fCountry').value.trim();
+  const phCheck = validateInternationalPhone(phoneVal, countryVal);
+  const comp = document.getElementById('fCompany').value.trim();
+  const pipe = document.getElementById('fPipeline').value;
+  let statusVal = document.getElementById('fStatus').value;
+
+  if (phoneVal && !phCheck.valid && statusVal === 'Not Contacted') {
+    statusVal = 'Verification Hold';
+  }
+
+  if (!idVal) {
+    const dup = state.leads.find(l => (phCheck.e164 && l.normalized_phone === phCheck.e164) || (normalizeName(l.company) === normalizeName(comp) && l.pipeline === pipe));
+    if (dup) { showToast(`Duplicate flagged: "${dup.company}" already exists (${dup.status}).`); return; }
+  }
+
+  const prev = idVal ? state.leads.find(l => l.id === idVal) : null;
+  const obj = {
+    id: idVal || ('ACNI-' + Date.now().toString().slice(-6)),
+    pipeline: pipe,
+    status: statusVal,
+    company: comp,
+    contact_name: document.getElementById('fContact').value.trim(),
+    buyer_type: document.getElementById('fBuyerType').value,
+    phone: phoneVal,
+    normalized_phone: phCheck.e164,
+    country: countryVal,
+    city: document.getElementById('fCity').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    budget: document.getElementById('fBudget').value.trim(),
+    currency: prev?.currency || 'INR',
+    next_followup: document.getElementById('fFollowup').value,
+    verification_date: document.getElementById('fVerDate').value,
+    source_url: document.getElementById('fSourceUrl').value.trim(),
+    source_file: prev?.source_file || 'Manual Entry',
+    requirement: document.getElementById('fRequirement').value.trim(),
+    source_verified: document.getElementById('vSource').checked,
+    phone_valid: phCheck.valid,
+    wa_confirmed: document.getElementById('vWa').checked,
+    business_confirmed: document.getElementById('vBiz').checked,
+    req_open: document.getElementById('vOpen').checked,
+    outreach_message: document.getElementById('fMsgEn').value.trim(),
+    outreach_message_ta: document.getElementById('fMsgTa').value.trim(),
+    notes: document.getElementById('fNotes').value.trim(),
+    sent_at: prev?.sent_at || '',
+    version: prev?.version || 1
+  };
+
+  if (idVal) {
+    const idx = state.leads.findIndex(l => l.id === idVal);
+    if (idx >= 0) state.leads[idx] = { ...state.leads[idx], ...obj };
+    enqueueMutation(obj, 'update');
+  } else {
+    state.leads.unshift(obj);
+    enqueueMutation(obj, 'insert');
+  }
+  document.getElementById('leadModal').classList.add('hidden');
+  renderAll();
+  showToast(idVal ? 'Lead updated & queued for cloud sync.' : 'New lead added.');
+}
+
+function parseCsvText(text) {
+  const rows = [];
+  let cur = '', inQ = false, row = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); cur = '';
+        if (row.some(c => c.trim())) rows.push(row);
+        row = [];
+      } else cur += ch;
+    }
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim().toLowerCase());
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (r[i] || '').trim());
+    return obj;
+  });
+}
+
+function importCsvRecords(incoming, sourceLabel) {
+  let added = 0, dupSkipped = 0, preservedSent = 0, heldPhones = 0;
+  const idMap = new Map(state.leads.map(l => [l.id, l]));
+  const phoneMap = new Map(state.leads.filter(l => l.normalized_phone).map(l => [l.normalized_phone, l]));
+  const nameMap = new Map(state.leads.map(l => [normalizeName(l.company) + '|' + l.pipeline, l]));
+
+  incoming.forEach((r, idx) => {
+    const company = r.company || r.business || r.name || '';
+    if (!company) return;
+    const pipeRaw = (r.pipeline || r.campaign || '').toLowerCase();
+    const pipeline = pipeRaw.includes('resale') || pipeRaw.includes('3bhk') ? 'resale' : (pipeRaw.includes('kit') || pipeRaw.includes('599') ? 'kit' : 'landing');
+    const ph = (r.phone || r.mobile || '').replace(/^'/, '');
+    const country = r.country || 'India';
+    const phCheck = validateInternationalPhone(ph, country);
+    const keyName = normalizeName(company) + '|' + pipeline;
+
+    const existing = (r.id && idMap.get(r.id)) || (phCheck.e164 && phoneMap.get(phCheck.e164)) || nameMap.get(keyName);
+    if (existing) {
+      dupSkipped++;
+      if (existing.status === 'Contacted') preservedSent++;
+      return;
+    }
+
+    let rawSt = (r.status || 'Not Contacted').trim();
+    if (rawSt.toLowerCase() === 'sent') rawSt = 'Contacted';
+    else if (rawSt.toLowerCase() === 'new' || rawSt.toLowerCase() === 'not sent') rawSt = 'Not Contacted';
+    if (ph && !phCheck.valid && rawSt === 'Not Contacted') {
+      rawSt = 'Verification Hold';
+      heldPhones++;
+    }
+
+    const rec = {
+      id: r.id || `ACNI-IMP-${Date.now().toString().slice(-5)}-${idx}`,
+      pipeline,
+      company,
+      contact_name: r.contact_name || r.name || company + ' Team',
+      buyer_type: r.buyer_type || (pipeline === 'resale' ? 'Direct Buyer' : (pipeline === 'landing' ? 'Developer / Promoter' : 'Local Business')),
+      country,
+      city: r.city || r.area || '',
+      phone: ph,
+      normalized_phone: phCheck.e164,
+      email: r.email || '',
+      requirement: r.requirement || r.notes || '',
+      budget: r.budget || (pipeline === 'kit' ? '₹599' : ''),
+      currency: r.currency || 'INR',
+      source_url: r.source_url || r.source || '',
+      source_file: r.source_file || sourceLabel,
+      posted_date: r.posted_date || r.createdat || TODAY_ISO,
+      verification_date: r.verification_date || TODAY_ISO,
+      status: rawSt,
+      original_status: r.original_status || rawSt,
+      next_followup: r.next_followup || r.followup || '',
+      sent_at: r.sent_at || r.sentat || '',
+      language: r.language || 'en',
+      version: Number(r.version || 1),
+      source_verified: String(r.source_verified).toLowerCase() === 'true',
+      phone_valid: phCheck.valid && rawSt !== 'Verification Hold',
+      wa_confirmed: String(r.wa_confirmed).toLowerCase() === 'true',
+      business_confirmed: String(r.business_confirmed).toLowerCase() === 'true',
+      req_open: String(r.req_open).toLowerCase() === 'true',
+      outreach_message: r.outreach_message || r.draft_en || `👋 Hi ${company}!\n\n📸 Portfolio on Instagram: @acni_realty\n📲 Reply "YES" to proceed.`,
+      outreach_message_ta: r.outreach_message_ta || r.draft_ta || '',
+      notes: r.notes || ''
+    };
+    state.leads.push(rec);
+    idMap.set(rec.id, rec);
+    if (phCheck.e164) phoneMap.set(phCheck.e164, rec);
+    nameMap.set(keyName, rec);
+    enqueueMutation(rec, 'insert');
+    added++;
+  });
+  persistUserCache();
+  renderAll();
+  return { added, dupSkipped, preservedSent, heldPhones };
+}
+
+// REAL BACKUP RESTORE WITH SAFE DIFF PREVIEW & CONFIRMATION (P1)
+function previewJsonRestore(arr) {
+  const curMap = new Map(state.leads.map(l => [l.id, l]));
+  let toInsert = [], toOverwrite = [], unchanged = 0;
+
+  arr.forEach(item => {
+    if (!item || !item.id || !item.company) return;
+    const cur = curMap.get(item.id);
+    if (!cur) {
+      toInsert.push(item);
+    } else {
+      const diffFields = [];
+      ['status', 'phone', 'next_followup', 'notes', 'wa_confirmed', 'business_confirmed'].forEach(k => {
+        if (String(cur[k] ?? '') !== String(item[k] ?? '')) diffFields.push(`${k}: ${cur[k] || '-'} → ${item[k] || '-'}`);
+      });
+      if (diffFields.length) toOverwrite.push({ item, cur, diffFields });
+      else unchanged++;
+    }
+  });
+
+  state.pendingRestore = { arr, toInsert, toOverwrite, unchanged };
+  document.getElementById('restoreDiffSummary').innerHTML = `
+    <div><strong>Backup File Records:</strong> ${arr.length}</div>
+    <div class="text-emerald-300"><strong>+ ${toInsert.length}</strong> missing record(s) to insert</div>
+    <div class="text-amber-300"><strong>↻ ${toOverwrite.length}</strong> existing record(s) with status/field changes</div>
+    <div class="text-slate-400"><strong>= ${unchanged}</strong> identical record(s) unchanged</div>
+  `;
+  const sampleEl = document.getElementById('restoreSampleChanges');
+  if (toOverwrite.length) {
+    sampleEl.innerHTML = toOverwrite.slice(0, 12).map(x => `<div><strong class="text-slate-200">${esc(x.item.company)}</strong>: ${esc(x.diffFields.join(' | '))}</div>`).join('');
+  } else {
+    sampleEl.textContent = 'No existing records differ from this backup.';
+  }
+  document.getElementById('restoreModal').classList.remove('hidden');
+}
+
+function executeRestore(mode) {
+  if (!state.pendingRestore) return;
+  const { toInsert, toOverwrite } = state.pendingRestore;
+  let restoredCount = 0;
+
+  toInsert.forEach(item => {
+    state.leads.unshift({ ...item });
+    enqueueMutation(item, 'insert');
+    restoredCount++;
+  });
+
+  if (mode === 'full') {
+    toOverwrite.forEach(({ item, cur }) => {
+      const idx = state.leads.findIndex(l => l.id === item.id);
+      const recovered = { ...cur, ...item, version: Number(cur.version || 1) };
+      if (idx >= 0) state.leads[idx] = recovered;
+      enqueueMutation(recovered, 'update');
+      restoredCount++;
+    });
+  }
+
+  state.pendingRestore = null;
+  document.getElementById('restoreModal').classList.add('hidden');
+  persistUserCache();
+  renderAll();
+  showToast(mode === 'full' ? `Full restore complete: ${restoredCount} record(s) recovered & queued for cloud sync.` : `Safe merge complete: ${restoredCount} missing record(s) added.`);
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportCsv() {
+  const cols = ['id','pipeline','company','contact_name','buyer_type','country','city','phone','normalized_phone','email','requirement','budget','currency','source_url','source_file','posted_date','verification_date','status','next_followup','sent_at','language','version','source_verified','phone_valid','wa_confirmed','business_confirmed','req_open','outreach_message','outreach_message_ta','notes'];
+  const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [cols.join(',')].concat(state.leads.map(l => cols.map(c => escCsv(l[c])).join(',')));
+  downloadFile(`ACNi_Action_Desk_Export_${TODAY_ISO}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8;');
+  showToast(`Exported ${state.leads.length} leads to CSV.`);
+}
+
+function renderAll() {
+  if (!state.sbUser) return;
+  renderDashboard();
+  renderSubFilters();
+  renderLeads();
+  updateSyncUi();
+}
+
+function bootstrap() {
+  const savedCfg = safeGet(STORAGE_KEYS.SB_CFG, null);
+  if (savedCfg?.url) document.getElementById('gateSbUrl').value = savedCfg.url;
+  if (savedCfg?.key) document.getElementById('gateSbKey').value = savedCfg.key;
+
+  if (savedCfg?.url && savedCfg?.key && window.supabase) {
+    try {
+      state.sbClient = window.supabase.createClient(savedCfg.url, savedCfg.key);
+      state.sbClient.auth.getSession().then(({ data }) => {
+        if (data?.session?.user) showAuthenticatedUi(data.session.user);
+      });
+    } catch (e) {}
+  }
+
+  document.getElementById('gateSignInBtn').addEventListener('click', async () => {
+    const url = document.getElementById('gateSbUrl').value.trim();
+    const key = document.getElementById('gateSbKey').value.trim();
+    const email = document.getElementById('gateEmail').value.trim();
+    const password = document.getElementById('gatePass').value;
+    const errEl = document.getElementById('gateError');
+    errEl.classList.add('hidden');
+
+    if (!url || !key || !email || !password) {
+      errEl.textContent = 'Enter Supabase URL, public anon key, owner email, and password.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    try {
+      safeSet(STORAGE_KEYS.SB_CFG, { url, key });
+      state.sbClient = window.supabase.createClient(url, key);
+      const { data, error } = await state.sbClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      showAuthenticatedUi(data.user);
+    } catch (err) {
+      errEl.textContent = 'Sign-in failed: ' + err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('signOutBtn').addEventListener('click', async () => {
+    const ck = userCacheKey();
+    if (state.sbClient) await state.sbClient.auth.signOut();
+    if (ck) safeDel(ck);
+    showAuthGateAndWipeMemory();
+    showToast('Signed out and cleared local session view.');
+  });
+
+  document.getElementById('leadList').addEventListener('click', handleCardAction);
+  document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; state.visibleCount = 25; renderLeads(); });
+  document.getElementById('sortSelect').addEventListener('change', e => { state.sort = e.target.value; renderLeads(); });
+  document.getElementById('loadMoreBtn').addEventListener('click', () => { state.visibleCount += 30; renderLeads(); });
+  document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+    state.statusFilter = 'ALL'; state.subFilter = 'ALL'; state.search = '';
+    document.getElementById('searchInput').value = '';
+    renderAll();
+  });
+  document.querySelectorAll('.pipe-nav').forEach(btn => btn.addEventListener('click', () => {
+    state.pipeline = btn.getAttribute('data-pipe'); state.subFilter = 'ALL'; state.visibleCount = 25;
+    renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+
+  document.getElementById('addLeadBtn').addEventListener('click', () => openLeadModal(null));
+  document.getElementById('closeLeadModalBtn').addEventListener('click', () => document.getElementById('leadModal').classList.add('hidden'));
+  document.getElementById('cancelLeadModalBtn').addEventListener('click', () => document.getElementById('leadModal').classList.add('hidden'));
+  document.getElementById('leadForm').addEventListener('submit', handleLeadFormSubmit);
+  document.getElementById('fPhone').addEventListener('input', updatePhoneHint);
+  document.getElementById('fCountry').addEventListener('input', updatePhoneHint);
+
+  document.getElementById('closeFollowupModalBtn').addEventListener('click', () => document.getElementById('followupModal').classList.add('hidden'));
+  document.querySelectorAll('.quick-fu').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('followupDateInput').value = addDaysIso(parseInt(b.getAttribute('data-days'), 10));
+  }));
+  document.getElementById('saveFollowupBtn').addEventListener('click', () => {
+    const lead = state.leads.find(l => l.id === state.activeFollowupId);
+    if (lead) {
+      lead.next_followup = document.getElementById('followupDateInput').value;
+      if (lead.status === 'Not Contacted') lead.status = 'Follow-Up Due';
+      enqueueMutation(lead);
+      renderAll();
+      showToast(`Follow-up set for ${lead.next_followup}.`);
+    }
+    document.getElementById('followupModal').classList.add('hidden');
+  });
+
+  document.getElementById('openSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
+  document.getElementById('syncStatusBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('hidden'));
+  document.getElementById('closeSettingsModalBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+  document.getElementById('syncNowQuickBtn').addEventListener('click', flushQueue);
+  document.getElementById('flushQueueBtn').addEventListener('click', flushQueue);
+  document.getElementById('pullCloudBtn').addEventListener('click', pullFromCloud);
+  document.getElementById('conflictAlertBtn').addEventListener('click', openConflictModal);
+  document.getElementById('closeConflictModalBtn').addEventListener('click', () => document.getElementById('conflictModal').classList.add('hidden'));
+
+  document.getElementById('csvFileInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseCsvText(String(reader.result || ''));
+      const res = importCsvRecords(parsed, f.name);
+      const rep = document.getElementById('importReport');
+      rep.classList.remove('hidden');
+      rep.textContent = `Imported ${res.added} new lead(s) • Skipped ${res.dupSkipped} duplicate(s) • Preserved ${res.preservedSent} Contacted • Phone Holds: ${res.heldPhones}. Syncing to cloud...`;
+      showToast(`CSV Import: +${res.added} new, ${res.dupSkipped} duplicates skipped.`);
+    };
+    reader.readAsText(f);
+  });
+
+  document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    downloadFile(`ACNi_Action_Desk_Backup_${TODAY_ISO}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), leads: state.leads }, null, 2), 'application/json');
+    showToast('JSON backup downloaded.');
+  });
+
+  document.getElementById('jsonRestoreInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const arr = Array.isArray(parsed) ? parsed : (parsed.leads || []);
+        previewJsonRestore(arr);
+      } catch (err) { showToast('Invalid JSON backup file.'); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+  document.getElementById('closeRestoreModalBtn').addEventListener('click', () => document.getElementById('restoreModal').classList.add('hidden'));
+  document.getElementById('confirmMergeRestoreBtn').addEventListener('click', () => executeRestore('merge'));
+  document.getElementById('confirmFullRestoreBtn').addEventListener('click', () => executeRestore('full'));
+
+  window.addEventListener('online', () => { state.online = true; updateSyncUi(); flushQueue(); });
+  window.addEventListener('offline', () => { state.online = false; updateSyncUi(); });
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); state.deferredInstallPrompt = e;
+    document.getElementById('gateInstallBtn').classList.remove('hidden');
+  });
+  document.getElementById('gateInstallBtn').addEventListener('click', async () => {
+    if (!state.deferredInstallPrompt) return;
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+  });
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+window.addEventListener('DOMContentLoaded', bootstrap);
+</script>
+</body>
+</html>
