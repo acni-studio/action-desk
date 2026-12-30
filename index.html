@@ -27,6 +27,10 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tap-btn { min-height: 44px; touch-action: manipulation; }
     .glass-bar { background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    @media (max-width: 767px) {
+      nav:has(.pipe-nav) { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); padding-bottom: 4px !important; }
+      body { padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
+    }
     #kpiGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
     #kpiGrid .kpi-btn { padding: 4px 6px; border-radius: 10px; min-height: 36px; }
     #kpiGrid .kpi-btn > div:first-child { font-size: 15px; line-height: 1.1; }
