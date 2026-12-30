@@ -28,7 +28,8 @@
     .tap-btn { min-height: 44px; touch-action: manipulation; }
     .glass-bar { background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     @media (max-width: 767px) {
-      nav:has(.pipe-nav) { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); padding-bottom: 4px !important; }
+      nav:has(.pipe-nav) { bottom: calc(32px + env(safe-area-inset-bottom, 0px)); padding-bottom: 4px !important; background: #0f172a; }
+      #appShell::after { content: ""; position: fixed; inset: auto 0 0; height: calc(32px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0f172a, #0b1120); pointer-events: none; z-index: 29; }
       body { padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
     }
     #kpiGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
@@ -872,6 +873,8 @@ function getFilteredLeads() {
     else if (!['ALL', 'VERIFIED', 'FOLLOWUP_DUE'].includes(state.statusFilter) && l.status !== state.statusFilter) return false;
 
     if (state.subFilter !== 'ALL') {
+      if (state.subFilter === 'FOOD' && !/\b(bakery|bakeries|cakes?|cafe|café|cafeteria|restaurants?|food|tea|coffee|sweets?|pastry|pastries)\b/i.test([l.company, l.buyer_type, l.requirement, l.notes].join(' '))) return false;
+      if (state.subFilter === 'CLINIC' && !/clinic|dental|physio|health/i.test([l.buyer_type, l.company, l.requirement].join(' '))) return false;
       if (state.pipeline === 'Housing') {
         if (state.subFilter === 'DIRECT' && l.buyer_type !== 'Direct Buyer') return false;
         if (state.subFilter === 'BROKER' && l.buyer_type === 'Direct Buyer') return false;
@@ -879,9 +882,6 @@ function getFilteredLeads() {
         if (state.subFilter === 'INTL' && l.country === 'India') return false;
         if (state.subFilter === 'INDIA' && l.country !== 'India') return false;
         if (state.subFilter === 'WA_READY' && (!l.phone_valid || l.status === 'Verification Hold')) return false;
-      } else if (state.pipeline === 'Promo Kit') {
-        if (state.subFilter === 'CLINIC' && !/clinic|dental|physio|health/i.test(l.buyer_type + ' ' + l.requirement)) return false;
-        if (state.subFilter === 'FOOD' && !/cake|bak|cafe|café|restaur|tea|coffee/i.test(l.company + ' ' + l.requirement)) return false;
       }
     }
     if (q) {
@@ -975,10 +975,13 @@ function renderDashboard() {
 
 function renderSubFilters() {
   const row = document.getElementById('subFilterRow');
+  const businessCategories = [['ALL', 'All Categories'], ['CLINIC', 'Dental / Physio'], ['FOOD', 'Bakery / Café / Food']];
   const map = {
+    'All': businessCategories,
+    'Website': businessCategories,
     'Housing': [['ALL', 'All Housing'], ['DIRECT', 'Direct Buyers Only'], ['BROKER', 'Brokers / Partners']],
     'Landing Page': [['ALL', 'All Regions'], ['INTL', 'International / Global'], ['INDIA', 'India'], ['WA_READY', 'WhatsApp Ready']],
-    'Promo Kit': [['ALL', 'All Categories'], ['CLINIC', 'Dental / Physio'], ['FOOD', 'Bakery / Café / Food']]
+    'Promo Kit': businessCategories
   };
   const chips = map[state.pipeline] || [];
   row.innerHTML = chips.map(([k, lbl]) => `<button type="button" data-sub="${k}" class="sub-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${state.subFilter === k ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">${lbl}</button>`).join('');
