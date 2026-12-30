@@ -27,6 +27,14 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tap-btn { min-height: 44px; touch-action: manipulation; }
     .glass-bar { background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    #kpiGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    #kpiGrid .kpi-btn { padding: 4px 6px; border-radius: 10px; min-height: 36px; }
+    #kpiGrid .kpi-btn > div:first-child { font-size: 15px; line-height: 1.1; }
+    #kpiGrid .kpi-btn > div:last-child { font-size: 9px; margin-top: 2px; }
+    nav .pipe-nav { min-width: 0; flex: 1 1 0; padding: 4px 1px; }
+    nav .pipe-nav > span:last-child { font-size: 9px; margin-top: 2px; }
+    nav .pipe-nav > span:first-child { font-size: 14px; }
+    nav .pipe-nav [id^="navCnt"] { margin-left: 2px; min-width: 14px; height: 14px; padding: 0 2px; font-size: 8px; }
     .modal-backdrop { background: rgba(2, 6, 23, 0.86); backdrop-filter: blur(6px); }
   </style>
 </head>
@@ -152,7 +160,7 @@
       </div>
     </main>
 
-    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-slate-800 px-2 pt-1.5" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 16px));">
+    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-slate-800 px-2 pt-1.5" style="padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));">
       <div class="max-w-3xl mx-auto flex overflow-x-auto gap-1.5">
         <button type="button" data-pipe="All" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
           <span class="relative inline-flex items-center justify-center text-base leading-none">📊<span id="navCntAll" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-slate-700 text-slate-100 text-[9px] font-extrabold leading-none border border-slate-600">0</span></span>
@@ -1000,7 +1008,8 @@ function buildLandingPageMessage(lead) {
     '',
     "Reply 'Yes', If interested",
     '',
-    'ACNi Landmark Realty | Digital Property Marketing'
+    'ACNi Landmark Realty | Digital Property Marketing',
+    'Instagram: https://www.instagram.com/acni_realty/'
   ].join('\n');
 }
 
@@ -1027,7 +1036,7 @@ function buildBusinessWebsiteMessage(lead) {
 const pipelineMessages = new Map([
   ['Landing Page', [buildLandingPageMessage, 'உங்கள் நிலம் அல்லது ரியல் எஸ்டேட் திட்டத்திற்கான விசாரணைகளைப் பெற மொபைல் லேண்டிங் பேஜ் உருவாக்கித் தருகிறோம்.']],
   ['Website', [buildBusinessWebsiteMessage, 'உங்கள் வணிகத்தின் சேவைகளை வாடிக்கையாளர்கள் எளிதாகப் பார்க்க ஒரு இணையதளம் உருவாக்கித் தருகிறோம்.']],
-  ['Promo Kit', [() => 'We create a 4-in-1 business Promo Kit to help you promote your brand.\n\nPortfolio: @acni_realty\nIf interested, reply YES.', 'உங்கள் வணிகத்தை விளம்பரப்படுத்த 4-in-1 Promo Kit தயாரித்துத் தருகிறோம்.']],
+  ['Promo Kit', [() => 'We create a 4-in-1 business Promo Kit to help you promote your brand.\n\nPortfolio: https://www.instagram.com/acni_realty/\nIf interested, reply YES.', 'உங்கள் வணிகத்தை விளம்பரப்படுத்த 4-in-1 Promo Kit தயாரித்துத் தருகிறோம்.']],
   ['Housing', [() => 'We can share residential flat and 3BHK resale options matching your requirements.\n\nIf interested, reply YES.', 'உங்கள் தேவைக்கேற்ற குடியிருப்பு மற்றும் மறுவிற்பனை 3BHK வீடுகளின் விவரங்களைப் பகிரலாம்.']]
 ]);
 
