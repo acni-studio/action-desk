@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>ACNi Action Desk — Private Cloud Outreach PWA</title>
+  <title>ACNi Action Desk V4.4 — Private Cloud Outreach PWA</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <style>
@@ -20,7 +20,7 @@
       background: #0B1120;
       color: #F1F5F9;
       margin: 0;
-      padding-bottom: 84px;
+      padding-bottom: calc(112px + env(safe-area-inset-bottom, 16px));
       overflow-x: hidden;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -81,13 +81,13 @@
 
   <!-- AUTHENTICATED APPLICATION SHELL (HIDDEN UNTIL AUTHENTICATED) -->
   <div id="appShell" class="hidden">
-    <header class="sticky top-0 z-30 glass-bar border-b border-slate-800 px-3 py-2.5">
+    <header class="sticky top-0 z-30 glass-bar border-b border-slate-800 px-3 pb-2.5" style="padding-top: calc(10px + env(safe-area-inset-top, 0px));">
       <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shrink-0">AC</div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-sm sm:text-base font-extrabold text-white truncate">ACNi Action Desk</h1>
+              <h1 class="text-sm sm:text-base font-extrabold text-white truncate">ACNi Action Desk <span class="text-[10px] font-bold text-emerald-300">V4.4</span></h1>
               <span id="dailyCapBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-800 text-emerald-300 border border-slate-700 shrink-0">0/30 Today</span>
             </div>
             <button id="syncStatusBtn" type="button" class="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition">
@@ -152,26 +152,38 @@
       </div>
     </main>
 
-    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-slate-800 px-2 py-1.5">
-      <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
-        <button type="button" data-pipe="all" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
-          <span class="text-base leading-none">📊</span><span class="mt-0.5">All (<span id="navCntAll">0</span>)</span>
+    <nav class="fixed bottom-0 inset-x-0 z-30 glass-bar border-t border-slate-800 px-2 pt-1.5" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 16px));">
+      <div class="max-w-3xl mx-auto flex overflow-x-auto gap-1.5">
+        <button type="button" data-pipe="All" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">📊<span id="navCntAll" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-slate-700 text-slate-100 text-[9px] font-extrabold leading-none border border-slate-600">0</span></span>
+          <span class="mt-1 whitespace-nowrap">All</span>
         </button>
-        <button type="button" data-pipe="landing" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
-          <span class="text-base leading-none">🌐</span><span class="mt-0.5">Websites (<span id="navCntLanding">0</span>)</span>
+        <button type="button" data-pipe="Landing Page" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">🏡<span id="navCntLanding" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-sky-500/25 text-sky-200 text-[9px] font-extrabold leading-none border border-sky-500/40">0</span></span>
+          <span class="mt-1">Landing Page</span>
         </button>
-        <button type="button" data-pipe="resale" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
-          <span class="text-base leading-none">🏢</span><span class="mt-0.5">3BHK (<span id="navCntResale">0</span>)</span>
+        <button type="button" data-pipe="Website" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">🌐<span id="navCntWeb" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-sky-500/25 text-sky-200 text-[9px] font-extrabold leading-none border border-sky-500/40">0</span></span>
+          <span class="mt-1">Website</span>
         </button>
-        <button type="button" data-pipe="kit" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold">
-          <span class="text-base leading-none">🎨</span><span class="mt-0.5">₹599 Kit (<span id="navCntKit">0</span>)</span>
+        <button type="button" data-pipe="Promo Kit" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">🎨<span id="navCntKit" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500/25 text-emerald-200 text-[9px] font-extrabold leading-none border border-emerald-500/40">0</span></span>
+          <span class="mt-1">Promo Kit</span>
+        </button>
+        <button type="button" data-pipe="Housing" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">🏢<span id="navCntResale" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500/25 text-amber-200 text-[9px] font-extrabold leading-none border border-amber-500/40">0</span></span>
+          <span class="mt-1">Housing</span>
+        </button>
+        <button type="button" data-pipe="Uncategorized" class="pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap">
+          <span class="relative inline-flex items-center justify-center text-base leading-none">❔<span id="navCntOther" class="ml-1 -mt-3 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-sky-500/25 text-sky-200 text-[9px] font-extrabold leading-none border border-sky-500/40">0</span></span>
+          <span class="mt-1">Uncategorized</span>
         </button>
       </div>
     </nav>
   </div>
 
   <!-- TOAST -->
-  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] rounded-2xl bg-slate-900 border border-emerald-500/50 px-4 py-3 shadow-2xl text-xs sm:text-sm text-white flex items-center justify-between gap-3">
+  <div id="toast" class="fixed bottom-28 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] rounded-2xl bg-slate-900 border border-emerald-500/50 px-4 py-3 shadow-2xl text-xs sm:text-sm text-white flex items-center justify-between gap-3">
     <span id="toastMsg" class="leading-snug"></span>
     <button id="toastActionBtn" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-xs"></button>
   </div>
@@ -189,9 +201,11 @@
           <div>
             <label class="block text-slate-400 font-semibold mb-1">Pipeline</label>
             <select id="fPipeline" class="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white">
-              <option value="landing">A. Landing Page / Property Website</option>
-              <option value="resale">B. Urbanrise 3BHK Resale</option>
-              <option value="kit">C. ₹599 4-in-1 Branding Kit</option>
+              <option>Landing Page</option>
+              <option>Website</option>
+              <option>Promo Kit</option>
+              <option>Housing</option>
+              <option>Uncategorized</option>
             </select>
           </div>
           <div>
@@ -422,7 +436,7 @@ let state = {
   queue: [],       // Array of { mutationId, leadId, baseVersion, payload, createdAt }
   conflicts: [],   // Array of { mutationId, leadId, local, remote }
   isSyncing: false,
-  pipeline: 'all',
+  pipeline: 'All',
   statusFilter: 'ALL',
   subFilter: 'ALL',
   search: '',
@@ -438,6 +452,7 @@ let state = {
 };
 
 const TODAY_ISO = new Date().toISOString().slice(0, 10);
+
 
 function safeGet(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
@@ -597,6 +612,8 @@ async function flushQueue() {
       const cleanLead = { ...mut.payload };
       delete cleanLead.inFlight;
       delete cleanLead.user_id;
+      const canon = normalizePipeline(cleanLead.pipeline);
+      if (canon !== 'Uncategorized') cleanLead.pipeline = canon;
 
       // Single atomic PostgreSQL CAS RPC call — enforces auth.uid() = user_id & exact version match
       const { data: res, error: rpcErr } = await state.sbClient.rpc('acni_sync_lead_cas', {
@@ -818,8 +835,21 @@ function isVerifiedLead(l) {
   if (l.status === 'Verification Hold' || l.status === 'Invalid') return false;
   return !!(l.source_verified && (l.business_confirmed || l.wa_confirmed));
 }
+const pipelineAliases = new Map();
+for (const [name, keys] of [
+  ['Landing Page', 'landingpage landing lp relp landingpages plotsrealestatelandingpage plotsrealestatelandingpageleads realestatelandingpageleads relandingpage relanding realestatelandingpage realestatelandingpages re realestate plot plots plotlandingpage plotslandingpage propertylandingpage propertywebsite landingpagepropertywebsite thaiyur thaiyurplots'],
+  ['Website', 'website websites web businesswebsite websiteleads businesswebsiteleads businesswebsites businessweb smbwebsite websitedesign businesswebsitedesign'],
+  ['Promo Kit', 'promokit promokitleads 4in1businesspromokitleads businesspromokit kit 599 599kit kit599 rs599 rs599kit 599promokit 599brandingkit 4in1 4in1kit 4in1promokit 4in1businesspromokit 4in1brandingkit 5994in1 5994in1kit 5994in1brandingkit branding brandingkit businesskit'],
+  ['Housing', 'housing housingleads residentialflats3bhkresalehousing resale 3bhk 3bhkresale uro3bhk uro3bhkresale urbanrise3bhk urbanrise3bhkresale flat flats residentialflat residentialflats residentialhousing flatresale apartment apartments residentialapartments'],
+]) for (const key of keys.split(' ')) pipelineAliases.set(key, name);
+
+function normalizePipeline(raw) {
+  const key = String(raw ?? '').trim().toLowerCase().replace(/[\s₹_./&–—-]+/g, '');
+  return pipelineAliases.get(key) || 'Uncategorized';
+}
+
 function getPipelineLeads() {
-  return state.pipeline === 'all' ? state.leads : state.leads.filter(l => l.pipeline === state.pipeline);
+  return state.pipeline === 'All' ? state.leads : state.leads.filter(l => normalizePipeline(l.pipeline) === state.pipeline);
 }
 function getFilteredLeads() {
   const base = getPipelineLeads();
@@ -830,14 +860,14 @@ function getFilteredLeads() {
     else if (!['ALL', 'VERIFIED', 'FOLLOWUP_DUE'].includes(state.statusFilter) && l.status !== state.statusFilter) return false;
 
     if (state.subFilter !== 'ALL') {
-      if (state.pipeline === 'resale') {
+      if (state.pipeline === 'Housing') {
         if (state.subFilter === 'DIRECT' && l.buyer_type !== 'Direct Buyer') return false;
         if (state.subFilter === 'BROKER' && l.buyer_type === 'Direct Buyer') return false;
-      } else if (state.pipeline === 'landing') {
+      } else if (state.pipeline === 'Landing Page') {
         if (state.subFilter === 'INTL' && l.country === 'India') return false;
         if (state.subFilter === 'INDIA' && l.country !== 'India') return false;
         if (state.subFilter === 'WA_READY' && (!l.phone_valid || l.status === 'Verification Hold')) return false;
-      } else if (state.pipeline === 'kit') {
+      } else if (state.pipeline === 'Promo Kit') {
         if (state.subFilter === 'CLINIC' && !/clinic|dental|physio|health/i.test(l.buyer_type + ' ' + l.requirement)) return false;
         if (state.subFilter === 'FOOD' && !/cake|bak|cafe|café|restaur|tea|coffee/i.test(l.company + ' ' + l.requirement)) return false;
       }
@@ -874,7 +904,7 @@ function statusPillClass(st) {
   };
   return m[st] || 'bg-slate-800 text-slate-300 border-slate-700';
 }
-function pipeLabel(p) { return p === 'landing' ? '🌐 Website' : (p === 'resale' ? '🏢 URO 3BHK' : '🎨 ₹599 Kit'); }
+function pipeLabel(p) { return normalizePipeline(p); }
 
 function renderDashboard() {
   const base = getPipelineLeads();
@@ -914,13 +944,15 @@ function renderDashboard() {
     renderAll();
   }));
 
-  document.getElementById('navCntAll').textContent = state.leads.length;
-  document.getElementById('navCntLanding').textContent = state.leads.filter(l => l.pipeline === 'landing').length;
-  document.getElementById('navCntResale').textContent = state.leads.filter(l => l.pipeline === 'resale').length;
-  document.getElementById('navCntKit').textContent = state.leads.filter(l => l.pipeline === 'kit').length;
+  const pipeCounts = { All: state.leads.length, 'Landing Page': 0, Website: 0, 'Promo Kit': 0, Housing: 0, Uncategorized: 0 };
+  for (const lead of state.leads) pipeCounts[normalizePipeline(lead.pipeline)]++;
   document.querySelectorAll('.pipe-nav').forEach(btn => {
+    const key = btn.dataset.pipe;
+    btn.querySelector('[id^="navCnt"]').textContent = pipeCounts[key];
+    btn.style.display = key === 'Uncategorized' && !pipeCounts[key] && state.pipeline !== key ? 'none' : '';
     const isAct = btn.getAttribute('data-pipe') === state.pipeline;
-    btn.className = `pipe-nav tap-btn flex flex-col items-center justify-center rounded-xl py-1 text-[11px] font-bold transition ${isAct ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`;
+    btn.className = `pipe-nav tap-btn grow shrink-0 flex flex-col items-center justify-center rounded-xl py-1.5 px-1 text-[11px] font-bold whitespace-nowrap transition ${isAct ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'}`;
+
   });
 
   const sentToday = getDailySentCount();
@@ -932,9 +964,9 @@ function renderDashboard() {
 function renderSubFilters() {
   const row = document.getElementById('subFilterRow');
   const map = {
-    resale: [['ALL', 'All Resale'], ['DIRECT', 'Direct Buyers Only'], ['BROKER', 'Brokers / Partners']],
-    landing: [['ALL', 'All Regions'], ['INTL', 'International / Global'], ['INDIA', 'India'], ['WA_READY', 'WhatsApp Ready']],
-    kit: [['ALL', 'All Categories'], ['CLINIC', 'Dental / Physio'], ['FOOD', 'Bakery / Café / Food']]
+    'Housing': [['ALL', 'All Housing'], ['DIRECT', 'Direct Buyers Only'], ['BROKER', 'Brokers / Partners']],
+    'Landing Page': [['ALL', 'All Regions'], ['INTL', 'International / Global'], ['INDIA', 'India'], ['WA_READY', 'WhatsApp Ready']],
+    'Promo Kit': [['ALL', 'All Categories'], ['CLINIC', 'Dental / Physio'], ['FOOD', 'Bakery / Café / Food']]
   };
   const chips = map[state.pipeline] || [];
   row.innerHTML = chips.map(([k, lbl]) => `<button type="button" data-sub="${k}" class="sub-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${state.subFilter === k ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">${lbl}</button>`).join('');
@@ -972,17 +1004,48 @@ function buildLandingPageMessage(lead) {
   ].join('\n');
 }
 
+
+function buildBusinessWebsiteMessage(lead) {
+  const name = getLandingLeadName(lead);
+  return [
+    `Hi ${name} 👋`,
+    '',
+    '🌐 Give Your Business a Premium, Mobile-Friendly Website!',
+    '',
+    'We design fast, high-converting business websites & digital showcases that help customers explore your brand and connect with you directly on Mobile.',
+    '',
+    '✨ Festive Special — Limited-Time Business Packages',
+    '',
+    '🔗 View Our Work: https://acni-studio.github.io/',
+    '',
+    "Reply 'Yes', If interested",
+    '',
+    'ACNi Studio | Websites & Digital Branding'
+  ].join('\n');
+}
+
+const pipelineMessages = new Map([
+  ['Landing Page', [buildLandingPageMessage, 'உங்கள் நிலம் அல்லது ரியல் எஸ்டேட் திட்டத்திற்கான விசாரணைகளைப் பெற மொபைல் லேண்டிங் பேஜ் உருவாக்கித் தருகிறோம்.']],
+  ['Website', [buildBusinessWebsiteMessage, 'உங்கள் வணிகத்தின் சேவைகளை வாடிக்கையாளர்கள் எளிதாகப் பார்க்க ஒரு இணையதளம் உருவாக்கித் தருகிறோம்.']],
+  ['Promo Kit', [() => 'We create a 4-in-1 business Promo Kit to help you promote your brand.\n\nPortfolio: @acni_realty\nIf interested, reply YES.', 'உங்கள் வணிகத்தை விளம்பரப்படுத்த 4-in-1 Promo Kit தயாரித்துத் தருகிறோம்.']],
+  ['Housing', [() => 'We can share residential flat and 3BHK resale options matching your requirements.\n\nIf interested, reply YES.', 'உங்கள் தேவைக்கேற்ற குடியிருப்பு மற்றும் மறுவிற்பனை 3BHK வீடுகளின் விவரங்களைப் பகிரலாம்.']]
+]);
+
+function getTemplateMeta(lead) {
+  return { label: pipeLabel(lead.pipeline), cls: 'bg-sky-500/15 text-sky-300 border-sky-500/40' };
+}
+
 function getMessageForLead(lead) {
-  if (lead && lead.pipeline === 'landing') return buildLandingPageMessage(lead);
-  const lang = state.langPref[lead.id] || lead.language || 'en';
-  if (lang === 'ta' && lead.outreach_message_ta) return lead.outreach_message_ta;
-  return lead.outreach_message || `👋 Hi ${lead.company}!\n\n📸 Portfolio on Instagram: @acni_realty\n📲 Reply "YES" to proceed.`;
+  const pair = pipelineMessages.get(normalizePipeline(lead?.pipeline));
+  if (!pair) return '';
+  return (state.langPref[lead.id] || lead.language) === 'ta'
+    ? pair[1] + '\n\nஆர்வம் இருந்தால் YES என்று பதிலளிக்கவும்.' : pair[0](lead);
 }
 
 function buildWaUrl(lead) {
   const check = validateInternationalPhone(lead.phone || lead.normalized_phone, lead.country);
-  if (!check.valid || !check.e164) return null;
-  return `https://wa.me/${check.e164}?text=${encodeURIComponent(getMessageForLead(lead))}`;
+  if (!pipelineMessages.has(normalizePipeline(lead.pipeline)) || !check.valid || !check.e164) return null;
+  return `https://api.whatsapp.com/send?phone=${check.e164}&text=${encodeURIComponent(getMessageForLead(lead))}`;
 }
 
 function renderLeads() {
@@ -1011,10 +1074,11 @@ function renderLeads() {
     const isAlreadySent = lead.status === 'Contacted';
     const fuDue = isFollowUpDue(lead);
     const phCheck = validateInternationalPhone(lead.phone || lead.normalized_phone, lead.country);
-    const canWa = phCheck.valid && !isHold;
-    const hasTamil = !!(lead.outreach_message_ta && lead.outreach_message_ta.trim());
+    const hasTamil = pipelineMessages.has(normalizePipeline(lead.pipeline));
+    const canWa = phCheck.valid && !isHold && hasTamil;
     const curLang = state.langPref[lead.id] || lead.language || 'en';
     const msgPreview = getMessageForLead(lead);
+    const tplMeta = getTemplateMeta(lead);
 
     return `<article class="rounded-2xl bg-slate-900 border ${isHold ? 'border-rose-500/60' : 'border-slate-800'} p-3.5 space-y-3 shadow-sm" data-id="${esc(lead.id)}">
       <div class="flex items-start justify-between gap-2">
@@ -1060,6 +1124,14 @@ function renderLeads() {
         </div>
       </div>` : ''}
 
+      <div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5">
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${tplMeta.cls}">${tplMeta.label}</span>
+        <details class="flex-1 text-right group">
+          <summary class="cursor-pointer list-none text-[11px] font-bold text-sky-300 hover:text-sky-200 select-none">👁 Preview WhatsApp Msg</summary>
+          <pre class="mt-2 p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-left text-[11px] leading-relaxed text-slate-200 whitespace-pre-wrap font-sans max-h-48 overflow-y-auto">${esc(msgPreview)}</pre>
+        </details>
+      </div>
+
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <button type="button" data-action="whatsapp" ${!canWa ? 'disabled' : ''}
           class="tap-btn rounded-xl font-extrabold text-xs px-3 flex items-center justify-center gap-1.5 transition ${!canWa ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : (isAlreadySent ? 'bg-amber-500/20 border border-amber-500/50 text-amber-300' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md')}">
@@ -1077,6 +1149,7 @@ function renderLeads() {
         <button type="button" data-action="replied" class="px-2.5 py-1.5 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-bold">Replied</button>
         <button type="button" data-action="followup" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">Follow-Up</button>
         <button type="button" data-action="won" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Won / Paid</button>
+        <button type="button" data-action="nowa" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 text-[11px] font-bold">🚫 No WA</button>
         <button type="button" data-action="invalid" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Invalid</button>
         ${lead.email ? `<button type="button" data-action="edit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold ml-auto">✎ Edit</button>` : ''}
       </div>
@@ -1094,7 +1167,7 @@ function handleCardAction(e) {
   const act = btn.getAttribute('data-action');
 
   if (act === 'lang') { state.langPref[lead.id] = btn.getAttribute('data-lang'); renderLeads(); return; }
-  if (act === 'copy') { copyText(getMessageForLead(lead)); return; }
+  if (act === 'copy') { getMessageForLead(lead) ? copyText(getMessageForLead(lead)) : showToast('Choose a pipeline first.'); return; }
   if (act === 'whatsapp') {
     if (lead.status === 'Verification Hold') { showToast('Lead is on Verification Hold. Confirm valid phone first.'); return; }
     if (lead.status === 'Contacted' && lead.next_followup && lead.next_followup > TODAY_ISO) {
@@ -1107,6 +1180,16 @@ function handleCardAction(e) {
   if (act === 'contacted') { markContacted(lead); return; }
   if (act === 'replied') { lead.status = 'Replied'; lead.wa_confirmed = true; enqueueMutation(lead); renderAll(); showToast(`${lead.company} marked Replied.`); return; }
   if (act === 'won') { lead.status = 'Won / Paid'; enqueueMutation(lead); renderAll(); showToast(`🎉 ${lead.company} marked Won / Paid!`); return; }
+  if (act === 'nowa') {
+    lead.status = 'Invalid';
+    lead.wa_confirmed = false;
+    const curNotes = (lead.notes || '').trim();
+    if (!/not on whatsapp/i.test(curNotes)) lead.notes = curNotes ? `${curNotes} | Not on WhatsApp` : 'Not on WhatsApp';
+    enqueueMutation(lead);
+    renderAll();
+    showToast(`🚫 ${lead.company} marked No WA (Invalid) & synced.`);
+    return;
+  }
   if (act === 'invalid') { lead.status = 'Invalid'; lead.wa_confirmed = false; enqueueMutation(lead); renderAll(); showToast(`${lead.company} marked Invalid.`); return; }
   if (act === 'followup') {
     state.activeFollowupId = lead.id;
@@ -1150,7 +1233,7 @@ function openLeadModal(lead) {
   const isNew = !lead;
   document.getElementById('leadModalTitle').textContent = isNew ? 'Add New Lead' : `Edit — ${lead.company}`;
   document.getElementById('fId').value = isNew ? '' : lead.id;
-  document.getElementById('fPipeline').value = isNew ? (state.pipeline === 'all' ? 'landing' : state.pipeline) : lead.pipeline;
+  document.getElementById('fPipeline').value = normalizePipeline(isNew ? state.pipeline : lead.pipeline);
   document.getElementById('fStatus').value = isNew ? 'Not Contacted' : lead.status;
   document.getElementById('fCompany').value = isNew ? '' : lead.company;
   document.getElementById('fContact').value = isNew ? '' : (lead.contact_name || '');
@@ -1183,7 +1266,12 @@ function handleLeadFormSubmit(e) {
   const countryVal = document.getElementById('fCountry').value.trim();
   const phCheck = validateInternationalPhone(phoneVal, countryVal);
   const comp = document.getElementById('fCompany').value.trim();
-  const pipe = document.getElementById('fPipeline').value;
+  let pipe = document.getElementById('fPipeline').value;
+  if (pipe === 'Uncategorized') {
+    const old = state.leads.find(l => l.id === idVal);
+    if (!old || normalizePipeline(old.pipeline) !== pipe) return showToast('Choose a pipeline first.');
+    pipe = old.pipeline;
+  }
   let statusVal = document.getElementById('fStatus').value;
 
   if (phoneVal && !phCheck.valid && statusVal === 'Not Contacted') {
@@ -1191,7 +1279,7 @@ function handleLeadFormSubmit(e) {
   }
 
   if (!idVal) {
-    const dup = state.leads.find(l => (phCheck.e164 && l.normalized_phone === phCheck.e164) || (normalizeName(l.company) === normalizeName(comp) && l.pipeline === pipe));
+    const dup = state.leads.find(l => (phCheck.e164 && l.normalized_phone === phCheck.e164) || (normalizeName(l.company) === normalizeName(comp) && normalizePipeline(l.pipeline) === normalizePipeline(pipe)));
     if (dup) { showToast(`Duplicate flagged: "${dup.company}" already exists (${dup.status}).`); return; }
   }
 
@@ -1274,13 +1362,13 @@ function importCsvRecords(incoming, sourceLabel) {
   let added = 0, dupSkipped = 0, preservedSent = 0, heldPhones = 0;
   const idMap = new Map(state.leads.map(l => [l.id, l]));
   const phoneMap = new Map(state.leads.filter(l => l.normalized_phone).map(l => [l.normalized_phone, l]));
-  const nameMap = new Map(state.leads.map(l => [normalizeName(l.company) + '|' + l.pipeline, l]));
+  const nameMap = new Map(state.leads.map(l => [normalizeName(l.company) + '|' + normalizePipeline(l.pipeline), l]));
 
   incoming.forEach((r, idx) => {
     const company = r.company || r.business || r.name || '';
     if (!company) return;
-    const pipeRaw = (r.pipeline || r.campaign || '').toLowerCase();
-    const pipeline = pipeRaw.includes('resale') || pipeRaw.includes('3bhk') ? 'resale' : (pipeRaw.includes('kit') || pipeRaw.includes('599') ? 'kit' : 'landing');
+    const raw = String(r.pipeline ?? '').trim() || String(r.campaign ?? '').trim();
+    const pipeline = normalizePipeline(raw);
     const ph = (r.phone || r.mobile || '').replace(/^'/, '');
     const country = r.country || 'India';
     const phCheck = validateInternationalPhone(ph, country);
@@ -1294,8 +1382,12 @@ function importCsvRecords(incoming, sourceLabel) {
     }
 
     let rawSt = (r.status || 'Not Contacted').trim();
-    if (rawSt.toLowerCase() === 'sent') rawSt = 'Contacted';
-    else if (rawSt.toLowerCase() === 'new' || rawSt.toLowerCase() === 'not sent') rawSt = 'Not Contacted';
+    const stLow = rawSt.toLowerCase().replace(/\s+/g, ' ');
+    if (stLow === 'sent') rawSt = 'Contacted';
+    else if (stLow === 'ready' || stLow === 'new' || stLow === 'not sent') rawSt = 'Not Contacted';
+    else if (stLow === 'verified hold') rawSt = 'Verification Hold';
+    else if (stLow === 'follow up due') rawSt = 'Follow-Up Due';
+    else if (stLow === 'won') rawSt = 'Won / Paid';
     if (ph && !phCheck.valid && rawSt === 'Not Contacted') {
       rawSt = 'Verification Hold';
       heldPhones++;
@@ -1303,17 +1395,17 @@ function importCsvRecords(incoming, sourceLabel) {
 
     const rec = {
       id: r.id || `ACNI-IMP-${Date.now().toString().slice(-5)}-${idx}`,
-      pipeline,
+      pipeline: pipeline === 'Uncategorized' ? (raw || pipeline) : pipeline,
       company,
       contact_name: r.contact_name || r.name || company + ' Team',
-      buyer_type: r.buyer_type || (pipeline === 'resale' ? 'Direct Buyer' : (pipeline === 'landing' ? 'Developer / Promoter' : 'Local Business')),
+      buyer_type: r.buyer_type || (pipeline === 'Housing' ? 'Direct Buyer' : (pipeline === 'Landing Page' ? 'Developer / Promoter' : 'Local Business')),
       country,
       city: r.city || r.area || '',
       phone: ph,
       normalized_phone: phCheck.e164,
       email: r.email || '',
       requirement: r.requirement || r.notes || '',
-      budget: r.budget || (pipeline === 'kit' ? '₹599' : ''),
+      budget: r.budget || '',
       currency: r.currency || 'INR',
       source_url: r.source_url || r.source || '',
       source_file: r.source_file || sourceLabel,
@@ -1575,6 +1667,7 @@ function bootstrap() {
     await state.deferredInstallPrompt.userChoice;
     state.deferredInstallPrompt = null;
   });
+
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
